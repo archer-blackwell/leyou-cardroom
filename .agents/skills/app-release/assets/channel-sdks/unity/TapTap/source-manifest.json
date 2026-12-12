@@ -1,0 +1,32 @@
+{
+  "sdk": "TapSDK Unity",
+  "version": "4.11.1",
+  "commit": "a241d3bd89530b4590936e0065a06d765097cb32",
+  "verifiedAt": "2026-11-17",
+  "source": "https://github.com/taptap/tapsdk-unity-dist/tree/a241d3bd89530b4590936e0065a06d765097cb32",
+  "distribution": "仅分发本目录的自有强类型封装；项目自行安装选用的官方包。",
+  "modules": {
+    "APP_CREATOR_TAPTAP_CORE": { "source": "Core/Runtime/Public", "coverage": "初始化、语言、PC 启动来源和部分 TapDB 事件；默认禁用 TapDB 自动事件" },
+    "APP_CREATOR_TAPTAP_LOGIN": { "source": "Login/Runtime/Public/TapTapLogin.cs", "coverage": "登录、当前账号、退出" },
+    "APP_CREATOR_TAPTAP_COMPLIANCE": { "source": "Compliance/Runtime/Public/TapTapCompliance.cs", "coverage": "实名、防沉迷、年龄、剩余时间和消费额度" },
+    "APP_CREATOR_TAPTAP_LICENSE": { "source": "License/Runtime/Public/TapTapLicense.cs", "coverage": "本体正版、DLC 查询和购买回调" },
+    "APP_CREATOR_TAPTAP_CLOUD_SAVE": { "source": "CloudSave/Runtime/Public/TapTapCloudSave.cs", "coverage": "创建、更新、删除、列表、存档与封面下载" },
+    "APP_CREATOR_TAPTAP_ACHIEVEMENT": { "source": "Achievement/Runtime/Public/TapTapAchievement.cs", "coverage": "解锁、递增、展示和回调" },
+    "APP_CREATOR_TAPTAP_LEADERBOARD": { "source": "Leaderboard/Runtime/Public/TapTapLeaderboard.cs", "coverage": "成绩提交、查询、显示和回调" },
+    "APP_CREATOR_TAPTAP_RELATION": { "source": "Relation/Runtime/Public/TapTapRelation.cs", "coverage": "好友消息、邀请、资料和回调" },
+    "APP_CREATOR_TAPTAP_ONLINE_BATTLE": { "source": "OnlineBattle/Runtime/Public/TapTapOnlineBattle.cs", "coverage": "连接、房间、帧同步、消息和回调；官方不支持 macOS 编辑器" },
+    "APP_CREATOR_TAPTAP_MOMENT": { "source": "Moment/Runtime/Public/TapTapMoment.cs", "coverage": "动态页面、发布、通知和回调" },
+    "APP_CREATOR_TAPTAP_UPDATE": { "source": "Update/Runtime/Public/TapTapUpdate.cs", "coverage": "Android 更新唤起和强更检查" },
+    "APP_CREATOR_TAPTAP_REVIEW": { "source": "Review/Runtime/Public/TapTapReview.cs", "coverage": "Android 评价入口" },
+    "APP_CREATOR_TAPTAP_REP": { "source": "Rep/Runtime/Public/TapTapRep.cs", "coverage": "资源置换链接及结果回调" },
+    "APP_CREATOR_TAPTAP_IAP": { "source": "IAP/Runtime/TapTapPurchasingModule.cs", "coverage": "Android Unity Purchasing 官方模块及商店配置；交易验证和退款由服务端处理" }
+  },
+  "limits": [
+    "真实 SDK/Unity/IL2CPP、目标宿主、账号、支付和商店未在本资产的离线测试中验证。",
+    "官方 Unity 分发仓库没有独立分享模块；游戏角色查询、预约手机号、直达礼包主要使用服务端接口，不假造 Unity SDK。",
+    "各模块实际终端、Unity 和官方依赖支持范围必须以项目锁定版本和官方指南核对。",
+    "模块配置对象由调用方所有，初始化及重试完成之前必须保持不变；业务负责注销所注册的官方监听。",
+    "初始化、服务调用和 TapDB 事件有独立授权判断；默认仅禁用 TapDB 自动事件，不能推定 SDK 已停止全部数据采集。若项目显式启用官方自动事件，运行时撤回不能依赖此封装停止厂商后台采集，须核对官方能力并落实生命周期策略。",
+    "未包含广告联盟 SDK；原生广告统一独立接入官方 TapADN Unity 聚合插件，通用 TapSDK 模块不提供广告能力；小游戏聚合广告使用官方小游戏宿主插件，不能混用原生包。"
+  ]
+}

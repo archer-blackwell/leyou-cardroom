@@ -1,0 +1,322 @@
+{
+  "capability": "app-asset-workflow",
+  "adapters": {
+    "roblox": [
+      {
+        "sourceSkill": "roblox-game-asset-integration",
+        "path": "../app-stack-roblox/references/native-contracts.md",
+        "section": "mode-roblox-game-asset-integration",
+        "mode": "roblox-game-asset-integration",
+        "when": "当前项目实际使用 Roblox Studio，执行该能力的原生实施与验证时。"
+      }
+    ],
+    "unity": [
+      {
+        "sourceSkill": "unity-game-visual-assets",
+        "path": "../app-stack-unity/references/native-contracts.md",
+        "section": "mode-unity-game-visual-assets",
+        "mode": "unity-game-visual-assets",
+        "when": "仅当项目技术栈为 Unity，且任务属于“视觉素材生产”时使用此原生专项能力。"
+      }
+    ],
+    "cocos": [
+      {
+        "sourceSkill": "cocos-game-asset-integration",
+        "path": "../app-stack-cocos/references/native-contracts.md",
+        "section": "mode-cocos-game-asset-integration",
+        "mode": "cocos-game-asset-integration",
+        "when": "仅当项目技术栈为 Cocos Creator，且任务属于“视觉素材生产”时使用此原生专项能力。"
+      }
+    ],
+    "phaser": [
+      {
+        "sourceSkill": "phaser4-game-asset-integration",
+        "path": "../app-stack-phaser/references/native-contracts.md",
+        "section": "mode-phaser4-game-asset-integration",
+        "mode": "phaser4-game-asset-integration",
+        "when": "仅当项目技术栈为 Phaser，且任务属于“视觉素材生产”时使用此原生专项能力。"
+      }
+    ],
+    "threejs": [
+      {
+        "sourceSkill": "threejs-game-asset-integration",
+        "path": "../app-stack-threejs/references/native-contracts.md",
+        "section": "mode-threejs-game-asset-integration",
+        "mode": "threejs-game-asset-integration",
+        "when": "仅当项目技术栈为 Three.js，且任务属于“视觉素材生产”时使用此原生专项能力。"
+      }
+    ],
+    "flutter": [
+      {
+        "sourceSkill": "flutter-asset-atlas",
+        "path": "../app-stack-flutter/references/native-contracts.md",
+        "section": "mode-flutter-asset-atlas",
+        "mode": "Flutter 图片与图集资产",
+        "when": "需要依据已冻结的目标图拆解并生产 Flutter bitmap 资产，或检查图集、尺寸、格式和加载策略时。"
+      },
+      {
+        "sourceSkill": "flutter-hifi-mockup",
+        "path": "../app-stack-flutter/references/native-contracts.md",
+        "section": "mode-flutter-hifi-mockup",
+        "mode": "Flutter 高保真目标图与界面模型",
+        "when": "需要为 Flutter 页面生成目标图、探索并冻结视觉方向，或按已冻结目标图实现/对照页面时。"
+      }
+    ],
+    "esp32": [
+      {
+        "sourceSkill": "esp32-asset-workflow",
+        "path": "../app-stack-esp32/references/native-contracts.md",
+        "section": "mode-esp32-asset-workflow",
+        "mode": "esp32-asset-workflow",
+        "when": "当前项目为 ESP32 自带屏幕 GUI，执行本能力的设备端实施与验证时。"
+      }
+    ],
+    "expo": [
+      {
+        "sourceSkill": "expo-asset-workflow",
+        "path": "../app-stack-expo/references/native-contracts.md",
+        "section": "mode-expo-asset-workflow",
+        "mode": "expo-asset-workflow",
+        "when": "当前项目为 Expo / React Native，执行本能力的应用端实施与验证时。"
+      }
+    ]
+  },
+  "sharedWorkflows": [
+    {
+      "id": "game-design-exploration",
+      "path": "../app-domain-toolkit/references/game-design-exploration.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "asset-provenance",
+      "path": "references/asset-provenance.md",
+      "stacks": ["roblox", "unity", "cocos", "phaser", "threejs", "flutter", "esp32", "expo"],
+      "onDemand": true
+    },
+    {
+      "id": "editor-display-authoring",
+      "path": "../app-domain-toolkit/references/editor-display-authoring.md",
+      "stacks": [
+        "unity",
+        "cocos",
+        "roblox"
+      ]
+    },
+    {
+      "id": "ui-copy-principles",
+      "path": "../app-domain-toolkit/references/ui-copy-principles.md",
+      "stacks": [
+        "unity",
+        "cocos",
+        "phaser",
+        "threejs",
+        "flutter",
+        "esp32",
+        "expo",
+        "roblox"
+      ]
+    },
+    {
+      "id": "asset-production",
+      "path": "../app-domain-toolkit/references/asset-production.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ]
+    },
+    {
+      "id": "ui-game-copy",
+      "path": "../app-domain-toolkit/references/ui-game-copy.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs",
+        "unity"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "art-quality-principles",
+      "path": "../app-domain-toolkit/references/art-quality-principles.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs",
+        "unity"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-asset-visual-production-pipeline",
+      "path": "../app-domain-toolkit/references/reference-asset-visual-production-pipeline.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-asset-asset-production-routes",
+      "path": "../app-domain-toolkit/references/reference-asset-asset-production-routes.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-asset-global-visual-control",
+      "path": "../app-domain-toolkit/references/reference-asset-global-visual-control.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-asset-visual-reconstruction",
+      "path": "../app-domain-toolkit/references/reference-asset-visual-reconstruction.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-asset-effect-image-prompt-contract",
+      "path": "../app-domain-toolkit/references/reference-asset-effect-image-prompt-contract.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-asset-effect-image-splitting",
+      "path": "../app-domain-toolkit/references/reference-asset-effect-image-splitting.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-asset-art-quality-contract",
+      "path": "../app-domain-toolkit/references/reference-asset-art-quality-contract.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-asset-game-feel-quality-gate",
+      "path": "../app-domain-toolkit/references/reference-asset-game-feel-quality-gate.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-asset-gameplay-visual-contract",
+      "path": "../app-domain-toolkit/references/reference-asset-gameplay-visual-contract.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-asset-full-bleed-background",
+      "path": "../app-domain-toolkit/references/reference-asset-full-bleed-background.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-asset-nine-slice-ui",
+      "path": "../app-domain-toolkit/references/reference-asset-nine-slice-ui.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-asset-transparency-capability-audit",
+      "path": "../app-domain-toolkit/references/reference-asset-transparency-capability-audit.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-asset-visual-alignment-authoring",
+      "path": "../app-domain-toolkit/references/reference-asset-visual-alignment-authoring.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-domain-visual-sequence",
+      "path": "../app-domain-toolkit/references/reference-domain-visual-sequence.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-domain-visual-schema",
+      "path": "../app-domain-toolkit/references/reference-domain-visual-schema.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-domain-scene-contract",
+      "path": "../app-domain-toolkit/references/reference-domain-scene-contract.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-domain-visual-review",
+      "path": "../app-domain-toolkit/references/reference-domain-visual-review.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    }
+  ]
+}

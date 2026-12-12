@@ -1,0 +1,5 @@
+import { createTransparencyProductionContract } from "../../app-domain-toolkit/scripts/visual/visual-transparent-background-contract.mjs";
+import { TRANSPARENT_EDGE_PROFILES, TRANSPARENT_ROUTES, validateTransparencyPreview, validateTransparencyRoute } from "./transparent-route-contract.mjs";
+
+const contract = createTransparencyProductionContract({ TRANSPARENT_EDGE_PROFILES, TRANSPARENT_ROUTES, validateTransparencyPreview, validateTransparencyRoute });
+export const { TRANSPARENT_SOURCE_BACKGROUND_MODES, TRANSPARENT_FINAL_BACKGROUND_MODE, TRANSPARENT_BACKGROUND_STRATEGY, TRANSPARENT_BACKGROUND_STRATEGIES, BACKGROUND_REMOVAL_OPERATION, MAX_BACKGROUND_REMOVAL_ATTEMPTS, DEFAULT_SOURCE_BACKGROUND_COLOR, normalizeSourceBackgroundColor, buildSolidBackgroundPrompt, TRANSPARENT_BACKGROUND_REMOVAL_PROMPT, requiresTransparentBackgroundProduction, isBackgroundRemovalProduction, expressesSolidBackgroundProduction, expressesBackgroundRemovalProduction, expressesDirectAlphaProduction, validateTransparentExpectedAssetContract, validateTransparentBackgroundProductionRecord, validateTransparentOutputMetadata, validateTransparentBackgroundContract } = contract;

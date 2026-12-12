@@ -1,0 +1,164 @@
+{
+  "capability": "app-feedback",
+  "adapters": {
+    "roblox": [
+      {
+        "sourceSkill": "roblox-game-feedback",
+        "path": "../app-stack-roblox/references/native-contracts.md",
+        "section": "mode-roblox-game-feedback",
+        "mode": "roblox-game-feedback",
+        "when": "当前项目实际使用 Roblox Studio，执行该能力的原生实施与验证时。"
+      }
+    ],
+    "unity": [
+      {
+        "sourceSkill": "unity-game-juice",
+        "path": "../app-stack-unity/references/native-contracts.md",
+        "section": "mode-unity-game-juice",
+        "mode": "unity-game-juice",
+        "when": "仅当项目技术栈为 Unity，且任务属于“游戏与应用汁水设计”时使用此原生专项能力。"
+      }
+    ],
+    "cocos": [
+      {
+        "sourceSkill": "cocos-game-juice",
+        "path": "../app-stack-cocos/references/native-contracts.md",
+        "section": "mode-cocos-game-juice",
+        "mode": "cocos-game-juice",
+        "when": "仅当项目技术栈为 Cocos Creator，且任务属于“游戏与应用汁水设计”时使用此原生专项能力。"
+      }
+    ],
+    "phaser": [
+      {
+        "sourceSkill": "phaser4-game-juice",
+        "path": "../app-stack-phaser/references/native-contracts.md",
+        "section": "mode-phaser4-game-juice",
+        "mode": "phaser4-game-juice",
+        "when": "仅当项目技术栈为 Phaser，且任务属于“游戏与应用汁水设计”时使用此原生专项能力。"
+      }
+    ],
+    "threejs": [
+      {
+        "sourceSkill": "threejs-game-juice",
+        "path": "../app-stack-threejs/references/native-contracts.md",
+        "section": "mode-threejs-game-juice",
+        "mode": "threejs-game-juice",
+        "when": "仅当项目技术栈为 Three.js，且任务属于“游戏与应用汁水设计”时使用此原生专项能力。"
+      }
+    ],
+    "flutter": [
+      {
+        "sourceSkill": "flutter-feedback",
+        "path": "../app-stack-flutter/references/native-contracts.md",
+        "section": "mode-flutter-feedback",
+        "mode": "Flutter 应用交互反馈",
+        "when": "为 Flutter 应用设计或实现按钮、表单、导航、手势、异步操作、状态过渡或触觉反馈时使用；先采用公共设计，再按 Widget 与路由生命周期实现。",
+        "authored": true
+      }
+    ],
+    "esp32": [
+      {
+        "sourceSkill": "esp32-feedback",
+        "path": "../app-stack-esp32/references/native-contracts.md",
+        "section": "mode-esp32-feedback",
+        "mode": "esp32-feedback",
+        "when": "当前项目为 ESP32 自带屏幕 GUI，执行本能力的设备端实施与验证时。"
+      }
+    ],
+    "expo": [
+      {
+        "sourceSkill": "expo-feedback",
+        "path": "../app-stack-expo/references/native-contracts.md",
+        "section": "mode-expo-feedback",
+        "mode": "expo-feedback",
+        "when": "当前项目为 Expo / React Native，执行本能力的应用端实施与验证时。"
+      }
+    ]
+  },
+  "sharedWorkflows": [
+    {
+      "id": "app-audio",
+      "path": "../app-domain-toolkit/references/app-audio.md",
+      "stacks": ["flutter", "expo", "esp32"],
+      "onDemand": true
+    },
+    {
+      "id": "sfx-production",
+      "path": "../app-audio/references/sfx-production.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "editor-display-authoring",
+      "path": "../app-domain-toolkit/references/editor-display-authoring.md",
+      "stacks": [
+        "unity",
+        "cocos",
+        "roblox"
+      ]
+    },
+    {
+      "id": "ui-copy-principles",
+      "path": "../app-domain-toolkit/references/ui-copy-principles.md",
+      "stacks": [
+        "unity",
+        "cocos",
+        "phaser",
+        "threejs",
+        "flutter",
+        "esp32",
+        "expo",
+        "roblox"
+      ]
+    },
+    {
+      "id": "juice",
+      "path": "../app-domain-toolkit/references/juice.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ]
+    },
+    {
+      "id": "feedback-lifecycle",
+      "path": "../app-domain-toolkit/references/feedback-lifecycle.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ]
+    },
+    {
+      "id": "art-quality-principles",
+      "path": "../app-domain-toolkit/references/art-quality-principles.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs",
+        "unity"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-feedback-design-guide",
+      "path": "../app-domain-toolkit/references/reference-feedback-design-guide.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-feedback-workflow-integration",
+      "path": "../app-domain-toolkit/references/reference-feedback-workflow-integration.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    }
+  ]
+}

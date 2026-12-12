@@ -1,0 +1,12 @@
+{
+  "files": ["src/feature/example.ts"],
+  "deletedFiles": [],
+  "commandOutputs": [
+    {
+      "command": "",
+      "exitCode": -1,
+      "outputFile": ".workflow-control/evidence/replace-with-work-id/command-output.txt"
+    }
+  ],
+  "evidence": []
+}

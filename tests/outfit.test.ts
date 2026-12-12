@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {randomUUID} from 'node:crypto';
+import {command,database,identity,login,state,watchState} from '../server/room.ts';
+import {outfitSchema} from '../server/outfit.ts';
+
+test('装扮购买、替换、幂等卸下、重进与同桌显示共用鉴权后的装备',async t=>{
+  const db=await database();t.after(()=>db.close());
+  const ids=await Promise.all([0,1,2].map(async()=>identity(await login(db))));
+  const [id,other]=ids;
+  const wear=(sku:string,enabled:boolean,key=randomUUID())=>command(db,id,key,{kind:'equip',sku,wear:enabled});
+  await assert.rejects(wear('rich-frame',true),/尚未拥有/);
+  await assert.rejects(wear('constructor',true),/可穿戴/);
+  await assert.rejects(wear('high-ticket',true),/可穿戴/);
+  const bought=await command(db,id,randomUUID(),{kind:'buy',sku:'frame',currency:'points'});
+  assert.deepEqual(bought.equipped,{frame:'frame'});
+  const balance=[bought.coins,bought.points];
+  await db.query("INSERT INTO inventory VALUES ($1,'rich-frame',1),($1,'royal-back',1),($1,'play-effect',1),($1,'bubble',1)",[id]);
+  await wear('rich-frame',true);
+  await wear('royal-back',true);await wear('play-effect',true);await wear('bubble',true);
+  const persistent={frame:'rich-frame',back:'royal-back',effect:'play-effect',bubble:'bubble'};
+  assert.deepEqual((await wear('frame',false)).equipped,persistent);
+  const key=randomUUID();
+  const removed=await Promise.all([wear('rich-frame',false,key),wear('rich-frame',false,key)]);
+  assert.ok(removed.every(v=>!v.equipped.frame));
+  const restored=await wear('rich-frame',true);assert.deepEqual(restored.equipped,persistent);
+  assert.deepEqual([restored.coins,restored.points],balance);
+  assert.deepEqual((await state(db,id)).equipped,persistent);
+  assert.deepEqual((await state(db,other)).equipped,{});
+  for(const actor of ids)await command(db,actor,randomUUID(),{kind:'match'});
+  const table=(await state(db,id)).table!;
+  assert.deepEqual(table.seats[table.seat].equipped,persistent);
+  const observer=await state(db,other);
+  assert.deepEqual(observer.table!.seats[table.seat].equipped,persistent);
+  const old=observer.table!,query=new URLSearchParams({room:old.id,version:String(old.version),
+    presence:old.seats.map(s=>s.offline?'2':s.trusted?'1':'0').join(''),phrase:'',outfit:old.outfitKey});
+  const waiting=watchState(db,other,query);
+  await wear('bubble',false);
+  const peer=(await waiting).table!;
+  assert.equal(peer.version,old.version);assert.notEqual(peer.outfitKey,old.outfitKey);
+  assert.equal(peer.seats[table.seat].equipped.bubble,undefined);
+  assert.equal((await watchState(db,other,query)).table!.outfitKey,peer.outfitKey);
+  await db.query("UPDATE inventory SET qty=0 WHERE actor=$1 AND sku='royal-back'",[id]);
+  assert.equal((await state(db,other)).table!.seats[table.seat].equipped.back,undefined);
+});
+
+test('旧背包的竹影牌背只迁移一次；首充框有库存才能穿戴',async t=>{
+  const db=await database();t.after(()=>db.close());
+  const id=identity(await login(db));
+  await db.exec('ALTER TABLE accounts ALTER COLUMN equipped DROP NOT NULL');
+  await db.query('UPDATE accounts SET equipped=NULL WHERE id=$1',[id]);
+  await db.query("INSERT INTO inventory VALUES($1,'back',1)",[id]);
+  await db.exec(outfitSchema);
+  assert.deepEqual((await state(db,id)).equipped,{back:'back'});
+  await command(db,id,randomUUID(),{kind:'equip',sku:'back',wear:false});
+  await db.exec(outfitSchema);
+  assert.deepEqual((await state(db,id)).equipped,{});
+  const gift=await command(db,id,randomUUID(),{kind:'gift'});
+  assert.equal(gift.bag['first-frame'],1);assert.equal(gift.equipped.frame,'first-frame');
+  await command(db,id,randomUUID(),{kind:'equip',sku:'first-frame',wear:false});
+  assert.equal((await command(db,id,randomUUID(),{kind:'equip',sku:'first-frame',wear:true})).equipped.frame,'first-frame');
+});

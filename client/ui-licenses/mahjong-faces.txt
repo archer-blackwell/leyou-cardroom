@@ -1,0 +1,15 @@
+Leyou Cardroom mahjong artwork
+
+The tile body, dots, bamboo stalks, golden pheasant, white-dragon fretwork,
+jade reverse and plum, orchid, bamboo and chrysanthemum illustrations are
+original vector artwork for Leyou Cardroom. The editable master is
+docs/设计稿/麻将完整切图.svg. Each tile is 128 by 176 pixels. The five rows
+are characters, circles, bamboo, honours with the reverse, and four flowers.
+Flower artwork is separate from the ordinary 34 tile types.
+
+Letterform outlines are derived from Noto Serif SC, weight 820.
+Copyright © 2017–2023 Adobe (http://www.adobe.com/).
+This font is available under the SIL Open Font License, version 1.1.
+Upstream: https://github.com/notofonts/noto-cjk
+The accompanying NotoSansSC.txt includes the full OFL 1.1 text.
+

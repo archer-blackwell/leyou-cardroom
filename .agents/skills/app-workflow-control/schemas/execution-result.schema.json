@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "实施单元结果",
+  "description": "由实现者记录已实际执行的命令和证据；控制器校验事实文件，不执行命令。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "status", "workItemId", "stack", "implementationPackageRef", "unitId", "sequence", "exitCode", "files", "commandOutputs"],
+  "anyOf": [{"properties": {"files": {"minItems": 1}}}, {"required": ["deletedFiles"], "properties": {"deletedFiles": {"minItems": 1}}}],
+  "properties": {
+    "schemaVersion": {"const": "1.0"}, "status": {"enum": ["PASS", "FAIL"]},
+    "workItemId": {"type": "string"}, "stack": {"enum": ["unity", "cocos", "phaser", "threejs", "flutter", "expo", "esp32", "nodejs", "roblox"]},
+    "implementationPackageRef": {"type": "string"}, "unitId": {"type": "string"}, "sequence": {"type": "integer", "minimum": 1}, "exitCode": {"type": "integer"},
+    "hostId": {"type": "string", "minLength": 1}, "layerType": {"type": "string", "minLength": 1},
+    "sampleEvidenceRef": {"type": "object", "additionalProperties": false, "required": ["path", "sha256"], "properties": {"path": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}},
+    "files": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "deletedFiles": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "commandOutputs": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["command", "exitCode", "outputFile"], "properties": {"command": {"type":"string","minLength":1,"pattern":"^(?!\\s*(?:<[^>\\r\\n]+>|[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|待填写|待执行|待运行|待补充|占位命令)\\s*$)(?![\\s\\S]*<(?:执行|运行|填写|替换|实际|真实|必须|检查|命令|command|cmd|check|test|path|file)[^>\\r\\n]*>)[\\s\\S]*\\S[\\s\\S]*$"}, "exitCode": {"type": "integer"}, "outputFile": {"type": "string"}}}}
+  }
+}

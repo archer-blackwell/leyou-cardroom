@@ -1,0 +1,129 @@
+{
+  "capability": "app-architecture",
+  "adapters": {
+    "roblox": [
+      {
+        "sourceSkill": "roblox-game-architecture",
+        "path": "../app-stack-roblox/references/native-contracts.md",
+        "section": "mode-roblox-game-architecture",
+        "mode": "roblox-game-architecture",
+        "when": "当前项目实际使用 Roblox Studio，执行该能力的原生实施与验证时。"
+      }
+    ],
+    "unity": [
+      {
+        "sourceSkill": "unity-game-architecture",
+        "path": "../app-stack-unity/references/native-contracts.md",
+        "section": "mode-unity-game-architecture",
+        "mode": "unity-game-architecture",
+        "when": "仅当项目技术栈为 Unity，且任务属于“技术架构与模块设计”时使用此原生专项能力。"
+      }
+    ],
+    "cocos": [
+      {
+        "sourceSkill": "cocos-game-architecture",
+        "path": "../app-stack-cocos/references/native-contracts.md",
+        "section": "mode-cocos-game-architecture",
+        "mode": "cocos-game-architecture",
+        "when": "仅当项目技术栈为 Cocos Creator，且任务属于“技术架构与模块设计”时使用此原生专项能力。"
+      }
+    ],
+    "phaser": [
+      {
+        "sourceSkill": "phaser4-game-architecture",
+        "path": "../app-stack-phaser/references/native-contracts.md",
+        "section": "mode-phaser4-game-architecture",
+        "mode": "phaser4-game-architecture",
+        "when": "仅当项目技术栈为 Phaser，且任务属于“技术架构与模块设计”时使用此原生专项能力。"
+      }
+    ],
+    "threejs": [
+      {
+        "sourceSkill": "threejs-game-architecture",
+        "path": "../app-stack-threejs/references/native-contracts.md",
+        "section": "mode-threejs-game-architecture",
+        "mode": "threejs-game-architecture",
+        "when": "仅当项目技术栈为 Three.js，且任务属于“技术架构与模块设计”时使用此原生专项能力。"
+      }
+    ],
+    "flutter": [
+      {
+        "sourceSkill": "flutter-tech-design",
+        "path": "../app-stack-flutter/references/native-contracts.md",
+        "section": "mode-flutter-tech-design",
+        "mode": "flutter-tech-design",
+        "when": "仅当项目技术栈为 Flutter，且任务属于“技术架构与模块设计”时使用此原生专项能力。"
+      }
+    ],
+    "esp32": [
+      {
+        "sourceSkill": "esp32-architecture",
+        "path": "../app-stack-esp32/references/native-contracts.md",
+        "section": "mode-esp32-architecture",
+        "mode": "esp32-architecture",
+        "when": "当前项目为 ESP32 自带屏幕 GUI，执行本能力的设备端实施与验证时。"
+      }
+    ],
+    "nodejs": [
+      {
+        "sourceSkill": "nodejs-architecture",
+        "path": "../app-stack-nodejs/references/native-contracts.md",
+        "section": "mode-nodejs-architecture",
+        "mode": "nodejs-architecture",
+        "when": "当前模块实际运行在Node.js服务器、后台任务或消息消费者，执行本能力的服务端开发与验证时。"
+      }
+    ],
+    "expo": [
+      {
+        "sourceSkill": "expo-architecture",
+        "path": "../app-stack-expo/references/native-contracts.md",
+        "section": "mode-expo-architecture",
+        "mode": "expo-architecture",
+        "when": "当前项目为 Expo / React Native，执行本能力的应用端实施与验证时。"
+      }
+    ]
+  },
+  "sharedWorkflows": [
+    {
+      "id": "architecture-handoff",
+      "path": "../app-domain-toolkit/references/architecture-handoff.md",
+      "stacks": [
+        "phaser",
+        "threejs"
+      ]
+    },
+    {
+      "id": "reference-architecture-production-build",
+      "path": "../app-domain-toolkit/references/reference-architecture-production-build.md",
+      "stacks": [
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-architecture-project-structure",
+      "path": "../app-domain-toolkit/references/reference-architecture-project-structure.md",
+      "stacks": [
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-architecture-sdk-initialization",
+      "path": "../app-domain-toolkit/references/reference-architecture-sdk-initialization.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs",
+        "unity",
+        "flutter",
+        "esp32",
+        "nodejs",
+        "expo",
+        "roblox"
+      ]
+    }
+  ]
+}

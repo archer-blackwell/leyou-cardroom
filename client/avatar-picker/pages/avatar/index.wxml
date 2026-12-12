@@ -1,0 +1,1 @@
+<view class="page"><image wx:if="{{preview}}" src="{{preview}}" mode="aspectFill"/><button open-type="chooseAvatar" bindchooseavatar="choose" disabled="{{busy}}">选择并裁剪头像</button><text wx:if="{{notice}}">{{notice}}</text><canvas type="2d" id="portrait" class="hidden"/></view>

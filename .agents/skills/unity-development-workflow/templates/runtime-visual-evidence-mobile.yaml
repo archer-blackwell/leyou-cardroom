@@ -1,0 +1,54 @@
+# 复用本证据与既有布局计划：记录有效设计版本、参考画布、语言、文案状态和安全区，不另建布局源。
+# V5 分别记录基准目标/正式源/运行值核对及适配检查；仅补受影响项，未知值不编造。
+# 交付分别报告结构完成、工程通过、用户人工视觉通过；采集成功不等于视觉验收，本模板不授权真机运行。
+schemaVersion: "1.0"
+projectId: starfall-arena
+sceneId: scene.arena-intro
+buildVersion: "0.1.0-dev.1"
+sourceRevision: working-tree-snapshot-20260727
+projectStateVersion: project-state-v1
+platformId: ANDROID
+developmentCompletionEvidence:
+  type: quality-gates
+  path: Artifacts/Quality/quality-gates.g2.yaml
+  projectId: starfall-arena
+  subjectId: g2.development-complete
+  subjectVersion: project-state-v1
+  sourceRevision: working-tree-snapshot-20260727
+  projectStateVersion: project-state-v1
+candidateSnapshot:
+  type: grilling-subject-snapshot
+  path: Artifacts/Candidates/runtime.android.scene-arena-intro.0.1.0-dev.1.yaml
+  projectId: starfall-arena
+  subjectId: scene.arena-intro
+  subjectVersion: 0.1.0-dev.1
+  sourceRevision: working-tree-snapshot-20260727
+  projectStateVersion: project-state-v1
+grillingEvidence:
+  type: grilling-record
+  path: Artifacts/Grilling/runtime.android.scene-arena-intro.0.1.0-dev.1.yaml
+  projectId: starfall-arena
+  subjectId: grilling.runtime.android.scene-arena-intro.0.1.0-dev.1
+  subjectVersion: grilling-v1
+  sourceRevision: working-tree-snapshot-20260727
+  projectStateVersion: project-state-v1
+captureSource: ANDROID_PLAYER
+screenshot:
+  path: Artifacts/Visual/Runtime/Android/scene.arena-intro/0.1.0-dev.1.png
+  width: 1080
+  height: 2400
+  capturedAtUtc: "2026-08-02T12:00:00Z"
+responsiveContractRef:
+  contractId: scene-arena-intro-responsive-mobile
+  version: responsive-mobile-v1
+  path: Artifacts/Contracts/Scenes/scene.arena-intro/responsive-mobile-v1.yaml
+  scope: SCENE
+contractVersions:
+  responsive: responsive-mobile-v1
+  layout: layout-mobile-v1
+  visualBaseline: visual-v1
+  schema: "2.0"
+status: REVIEWING
+v5Status: NOT_RUN
+reviews: []
+userApprovals: []

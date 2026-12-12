@@ -1,0 +1,84 @@
+{
+  "capability": "app-gameplay-development",
+  "adapters": {
+    "roblox": [
+      {
+        "sourceSkill": "roblox-gameplay-development",
+        "path": "../app-stack-roblox/references/native-contracts.md",
+        "section": "mode-roblox-gameplay-development",
+        "mode": "roblox-gameplay-development",
+        "when": "当前项目实际使用 Roblox Studio，执行该能力的原生实施与验证时。"
+      }
+    ],
+    "unity": [
+      {
+        "sourceSkill": "unity-gameplay-development",
+        "path": "../app-stack-unity/references/native-contracts.md",
+        "section": "mode-unity-gameplay-development",
+        "mode": "unity-gameplay-development",
+        "when": "仅当项目技术栈为 Unity，且任务属于“游戏玩法实现”时使用此原生专项能力。"
+      }
+    ],
+    "cocos": [
+      {
+        "sourceSkill": "cocos-gameplay-development",
+        "path": "../app-stack-cocos/references/native-contracts.md",
+        "section": "mode-cocos-gameplay-development",
+        "mode": "cocos-gameplay-development",
+        "when": "仅当项目技术栈为 Cocos Creator，且任务属于“游戏玩法实现”时使用此原生专项能力。"
+      }
+    ],
+    "phaser": [
+      {
+        "sourceSkill": "phaser4-gameplay-development",
+        "path": "../app-stack-phaser/references/native-contracts.md",
+        "section": "mode-phaser4-gameplay-development",
+        "mode": "phaser4-gameplay-development",
+        "when": "仅当项目技术栈为 Phaser，且任务属于“游戏玩法实现”时使用此原生专项能力。"
+      }
+    ],
+    "threejs": [
+      {
+        "sourceSkill": "threejs-gameplay-development",
+        "path": "../app-stack-threejs/references/native-contracts.md",
+        "section": "mode-threejs-gameplay-development",
+        "mode": "threejs-gameplay-development",
+        "when": "仅当项目技术栈为 Three.js，且任务属于“游戏玩法实现”时使用此原生专项能力。"
+      }
+    ]
+  },
+  "sharedWorkflows": [
+    {
+      "id": "game-design-exploration",
+      "path": "../app-domain-toolkit/references/game-design-exploration.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "game-content-playtesting",
+      "path": "../app-domain-toolkit/references/game-content-playtesting.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "game-characteristics",
+      "path": "../app-domain-toolkit/references/game-characteristics.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "editor-display-authoring",
+      "path": "../app-domain-toolkit/references/editor-display-authoring.md",
+      "stacks": ["unity", "cocos", "roblox"]
+    },
+    {
+      "id": "gameplay-implementation",
+      "path": "../app-domain-toolkit/references/gameplay-implementation.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ]
+    }
+  ]
+}

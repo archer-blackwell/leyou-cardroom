@@ -1,0 +1,141 @@
+{
+  "capability": "app-product-planning",
+  "adapters": {
+    "roblox": [
+      {
+        "sourceSkill": "roblox-game-production",
+        "path": "../app-stack-roblox/references/native-contracts.md",
+        "section": "mode-roblox-game-production",
+        "mode": "roblox-game-production",
+        "when": "当前项目实际使用 Roblox Studio，执行该能力的原生实施与验证时。"
+      }
+    ],
+    "unity": [
+      {
+        "sourceSkill": "unity-game-production",
+        "path": "../app-stack-unity/references/native-contracts.md",
+        "section": "mode-unity-game-production",
+        "mode": "unity-game-production",
+        "when": "仅当项目技术栈为 Unity，且任务属于“产品与游戏需求”时使用此原生专项能力。"
+      }
+    ],
+    "cocos": [
+      {
+        "sourceSkill": "cocos-game-production",
+        "path": "../app-stack-cocos/references/native-contracts.md",
+        "section": "mode-cocos-game-production",
+        "mode": "cocos-game-production",
+        "when": "仅当项目技术栈为 Cocos Creator，且任务属于“产品与游戏需求”时使用此原生专项能力。"
+      }
+    ],
+    "phaser": [
+      {
+        "sourceSkill": "phaser4-game-production",
+        "path": "../app-stack-phaser/references/native-contracts.md",
+        "section": "mode-phaser4-game-production",
+        "mode": "phaser4-game-production",
+        "when": "仅当项目技术栈为 Phaser，且任务属于“产品与游戏需求”时使用此原生专项能力。"
+      }
+    ],
+    "threejs": [
+      {
+        "sourceSkill": "threejs-game-production",
+        "path": "../app-stack-threejs/references/native-contracts.md",
+        "section": "mode-threejs-game-production",
+        "mode": "threejs-game-production",
+        "when": "仅当项目技术栈为 Three.js，且任务属于“产品与游戏需求”时使用此原生专项能力。"
+      }
+    ],
+    "flutter": [
+      {
+        "sourceSkill": "flutter-product-spec",
+        "path": "../app-stack-flutter/references/native-contracts.md",
+        "section": "mode-flutter-product-spec",
+        "mode": "flutter-product-spec",
+        "when": "仅当项目技术栈为 Flutter，且任务属于“产品与游戏需求”时使用此原生专项能力。"
+      }
+    ],
+    "esp32": [
+      {
+        "sourceSkill": "esp32-product-planning",
+        "path": "../app-stack-esp32/references/native-contracts.md",
+        "section": "mode-esp32-product-planning",
+        "mode": "esp32-product-planning",
+        "when": "当前项目为 ESP32 自带屏幕 GUI，执行本能力的设备端实施与验证时。"
+      }
+    ],
+    "nodejs": [
+      {
+        "sourceSkill": "nodejs-product-planning",
+        "path": "../app-stack-nodejs/references/native-contracts.md",
+        "section": "mode-nodejs-product-planning",
+        "mode": "nodejs-product-planning",
+        "when": "当前模块实际运行在Node.js服务器、后台任务或消息消费者，执行本能力的服务端开发与验证时。"
+      }
+    ],
+    "expo": [
+      {
+        "sourceSkill": "expo-product-planning",
+        "path": "../app-stack-expo/references/native-contracts.md",
+        "section": "mode-expo-product-planning",
+        "mode": "expo-product-planning",
+        "when": "当前项目为 Expo / React Native，执行本能力的应用端实施与验证时。"
+      }
+    ]
+  },
+  "sharedWorkflows": [
+    {
+      "id": "app-audio",
+      "path": "../app-domain-toolkit/references/app-audio.md",
+      "stacks": ["flutter", "expo", "esp32"],
+      "onDemand": true
+    },
+    {
+      "id": "sfx-production",
+      "path": "../app-audio/references/sfx-production.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "game-design-exploration",
+      "path": "../app-domain-toolkit/references/game-design-exploration.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "game-content-playtesting",
+      "path": "../app-domain-toolkit/references/game-content-playtesting.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "game-characteristics",
+      "path": "../app-domain-toolkit/references/game-characteristics.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "ui-copy-principles",
+      "path": "../app-domain-toolkit/references/ui-copy-principles.md",
+      "stacks": [
+        "unity",
+        "cocos",
+        "phaser",
+        "threejs",
+        "flutter",
+        "esp32",
+        "expo",
+        "roblox"
+      ]
+    },
+    {
+      "id": "game-production",
+      "path": "../app-domain-toolkit/references/game-production.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ]
+    }
+  ]
+}

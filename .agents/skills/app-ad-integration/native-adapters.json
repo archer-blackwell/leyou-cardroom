@@ -1,0 +1,87 @@
+{
+  "capability": "app-ad-integration",
+  "adapters": {
+    "cocos": [
+      {
+        "sourceSkill": "cocos-game-ad-integration",
+        "path": "../app-stack-cocos/references/native-contracts.md",
+        "section": "mode-cocos-game-ad-integration",
+        "mode": "cocos-game-ad-integration",
+        "when": "仅当项目技术栈为 Cocos Creator，且已确认采用 MAX 的受支持 Android/iOS 原生广告接入时使用；TapTap、CrazyGames、微信和抖音渠道 SDK 广告不使用此模式。"
+      }
+    ],
+    "phaser": [
+      {
+        "sourceSkill": "phaser4-game-ad-integration",
+        "path": "../app-stack-phaser/references/native-contracts.md",
+        "section": "mode-phaser4-game-ad-integration",
+        "mode": "phaser4-game-ad-integration",
+        "when": "仅当项目技术栈为 Phaser，且已确认采用 MAX 的受支持 Android/iOS 原生广告接入时使用；TapTap、CrazyGames、微信和抖音渠道 SDK 广告不使用此模式。"
+      }
+    ],
+    "threejs": [
+      {
+        "sourceSkill": "threejs-game-ad-integration",
+        "path": "../app-stack-threejs/references/native-contracts.md",
+        "section": "mode-threejs-game-ad-integration",
+        "mode": "threejs-game-ad-integration",
+        "when": "仅当项目技术栈为 Three.js，且已确认采用 MAX 的受支持 Android/iOS 原生广告接入时使用；TapTap、CrazyGames、微信和抖音渠道 SDK 广告不使用此模式。"
+      }
+    ]
+  },
+  "sharedWorkflows": [
+    {
+      "id": "taptap-ad-integration",
+      "path": "../app-release/references/taptap-ad-integration.md",
+      "stacks": ["cocos", "phaser", "threejs"],
+      "onDemand": true
+    },
+    {
+      "id": "channel-platform-integration",
+      "path": "../app-release/references/channel-platform-integration.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-architecture-sdk-initialization",
+      "path": "../app-domain-toolkit/references/reference-architecture-sdk-initialization.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ]
+    },
+    {
+      "id": "advertising-integration",
+      "path": "../app-domain-toolkit/references/advertising-integration.md",
+      "stacks": [
+        "phaser",
+        "threejs"
+      ]
+    },
+    {
+      "id": "reference-ad-applovin-max-contract",
+      "path": "../app-domain-toolkit/references/reference-ad-applovin-max-contract.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "mobile-sdk-integration",
+      "path": "../app-domain-toolkit/references/mobile-sdk-integration.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    }
+  ]
+}

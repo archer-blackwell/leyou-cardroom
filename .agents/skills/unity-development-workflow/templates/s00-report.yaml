@@ -1,0 +1,61 @@
+schemaVersion: "1.0"
+projectId: starfall-arena
+foundationVersion: foundation-v1
+sourceRevision: working-tree-snapshot-20260727
+projectStateVersion: project-state-v1
+generatedAtUtc: "2026-07-27T12:00:00Z"
+decompositionPlan:
+  type: decomposition-plan
+  path: Artifacts/Planning/decomposition.starfall-arena.v1.yaml
+  subjectId: decomposition.starfall-arena.v1
+  subjectVersion: decomposition-v1
+  sourceRevision: working-tree-snapshot-20260727
+  projectStateVersion: project-state-v1
+moduleManifest:
+  type: module-manifest
+  path: Artifacts/Planning/module-manifest.yaml
+scope:
+  - 启动、场景加载、输入、配置、存档、uGUI/UniText、日志与测试骨架
+  - UniText 安装与能力检查、正式 JSON 加载校验与索引、启动语言及统一绑定的真实运行验收
+sharedCapabilities:
+  - id: foundation.scene-loading
+    usedByScenes:
+      - scene.arena-intro
+      - scene.arena-battle
+changedPaths:
+  - Assets/Scripts/Foundation
+qualityReports:
+  - type: quality-report
+    path: Artifacts/Quality/s00-baseline.yaml
+    subjectId: qa.s00-baseline
+    subjectVersion: foundation-v1
+    sourceRevision: working-tree-snapshot-20260727
+    buildVersion: 0.1.0-dev.0
+  # 此处只引用项目实际产生的报告；模板路径不是已执行或通过的证据。
+  - type: quality-report
+    path: Artifacts/Quality/s00-localization.yaml
+    subjectId: qa.s00-localization
+    subjectVersion: foundation-v1
+    sourceRevision: working-tree-snapshot-20260727
+    buildVersion: 0.1.0-dev.0
+console:
+  id: console.clean
+  status: NOT_RUN
+  evidence: []
+emptyPlatformBuild:
+  status: NOT_RUN
+  platformId: WINDOWS
+  buildVersion: 0.1.0-dev.0
+  artifact:
+    type: platform-build-artifact
+    artifactType: WINDOWS_EXECUTABLE
+    platform: WINDOWS
+    path: Artifacts/Builds/Windows/0.1.0-dev.0/starfall-arena.exe
+    projectId: starfall-arena
+    subjectId: foundation.core
+    subjectVersion: 0.1.0-dev.0
+    sourceRevision: working-tree-snapshot-20260727
+    projectStateVersion: project-state-v1
+    buildVersion: 0.1.0-dev.0
+reviews: []
+status: NOT_RUN

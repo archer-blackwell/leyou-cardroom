@@ -1,0 +1,2860 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codex.local/unity-workflow/schemas/common.schema.json",
+  "title": "Unity 工作流公共定义",
+  "$defs": {
+    "resourceLoading": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "SERIALIZED",
+            "RESOURCES",
+            "ADDRESSABLES"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "SERIALIZED"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "key"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "key"
+            ]
+          }
+        }
+      ],
+      "description": "显式声明实际加载方式；一般address字段不构成动态加载配置证据。"
+    },
+    "taskId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,95}$"
+    },
+    "productionRoute": {
+      "enum": [
+        "REUSE",
+        "GENERATE",
+        "REDRAW",
+        "PROGRAMMATIC",
+        "IMAGE_ASSET",
+        "UNITY_NATIVE",
+        "MODEL_3D",
+        "MATERIAL",
+        "VFX",
+        "CODE",
+        "BLOCKED"
+      ]
+    },
+    "visualSourceRoute": {
+      "enum": [
+        "IMAGE_ASSET",
+        "UNITY_NATIVE",
+        "REUSE",
+        "MODEL_3D",
+        "MATERIAL",
+        "VFX"
+      ]
+    },
+    "projectRelativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?![A-Za-z]:/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\).+$"
+    },
+    "unityInstance": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\s@]+(?:@[A-Za-z0-9._-]+)?$"
+    },
+    "visualOverflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "description": "仅当子节点越出非根父节点显示框时声明；不能豁免 viewport 或 safe-area 边界。"
+    },
+    "independentContainerReason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "说明独立容器承担的动画、裁切、交互尺寸或动态布局职责。"
+    },
+    "axisAlignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "horizontal",
+        "vertical"
+      ],
+      "properties": {
+        "horizontal": {
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        "vertical": {
+          "enum": [
+            "top",
+            "center",
+            "bottom"
+          ]
+        }
+      },
+      "description": "描述节点相对位置参照的水平与垂直锚点；派生时保留原始间距。"
+    },
+    "centerAlignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "horizontal": {
+          "$ref": "#/$defs/centerAlignmentAxis"
+        },
+        "vertical": {
+          "$ref": "#/$defs/centerAlignmentAxis"
+        },
+        "memberIds": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "整体居中的成员集合必须包含当前节点作为 leader。"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "horizontal"
+          ]
+        },
+        {
+          "required": [
+            "vertical"
+          ]
+        }
+      ],
+      "description": "strict 表示零偏移中心对齐；reference 表示有理由的显式补偿。"
+    },
+    "centerAlignmentAxis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "strict",
+            "reference"
+          ]
+        },
+        "offset": {
+          "type": "number"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "reference"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "offset",
+              "reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "strict"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "offset": {
+                "const": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "layoutDriver": {
+      "enum": [
+        "RECT_TRANSFORM",
+        "LAYOUT_GROUP",
+        "CONTENT_SIZE_FITTER",
+        "ASPECT_RATIO_FITTER",
+        "UITOOLKIT_LAYOUT",
+        "UITOOLKIT_STYLE",
+        "SCRIPT",
+        "ANIMATION"
+      ],
+      "description": "记录具体属性的唯一写入机制；位置、宽度和高度分别核对。"
+    },
+    "layoutSizeDrivers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "$ref": "#/$defs/layoutDriver"
+        },
+        "height": {
+          "$ref": "#/$defs/layoutDriver"
+        }
+      }
+    },
+    "layoutImageSizing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "NATIVE",
+            "EXPLICIT",
+            "SLICED"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "EXPLICIT"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "reason"
+            ]
+          }
+        }
+      ],
+      "description": "源像素和Unity显示尺寸分开；显式缩放说明意图，切片沿用既有九宫格合同。"
+    },
+    "semanticGrouping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "rationale"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "region",
+            "component",
+            "part",
+            "standalone"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "description": "语义归属必须由拆解阶段显式确认；它不创建层级，也不能根据距离、bounds 或组件类型猜测。"
+    },
+    "layoutBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parentElementId",
+        "hierarchyRelation",
+        "coordinateSpace",
+        "anchor",
+        "pivot",
+        "constraints"
+      ],
+      "properties": {
+        "parentElementId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "positionReferenceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "axisAlignment": {
+          "$ref": "#/$defs/axisAlignment"
+        },
+        "centerAlignment": {
+          "$ref": "#/$defs/centerAlignment"
+        },
+        "hierarchyRelation": {
+          "const": "PARENT_CHILD"
+        },
+        "coordinateSpace": {
+          "enum": [
+            "SCENE_LOCAL",
+            "PREFAB_LOCAL",
+            "CANVAS_LOCAL",
+            "UI_TOOLKIT_PANEL",
+            "SCREEN_SAFE_AREA"
+          ]
+        },
+        "uiLayout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "groupingBasis",
+            "layoutOwner",
+            "sizePolicy",
+            "overflowPolicy",
+            "safeAreaPolicy",
+            "interactionPolicy"
+          ],
+          "properties": {
+            "groupingBasis": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "POSITION",
+                  "LAYOUT",
+                  "INTERACTION",
+                  "STATE",
+                  "CLIP",
+                  "REUSE"
+                ]
+              }
+            },
+            "layoutOwner": {
+              "enum": [
+                "PARENT",
+                "SELF",
+                "NONE"
+              ]
+            },
+            "positionDriver": {
+              "$ref": "#/$defs/layoutDriver"
+            },
+            "nativeFallback": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "reason"],
+              "properties": {
+                "kind": { "enum": ["non-parent-reference", "partial-composite", "complex-composite"] },
+                "reason": { "type": "string", "minLength": 1 }
+              },
+              "description": "脚本布局仅在当前真实参照或虚拟组合证明原生受限时声明。"
+            },
+            "positionBehavior": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "property", "reason", "trigger", "coordinateSpace", "range", "restore"],
+              "properties": {
+                "kind": { "enum": ["drag", "pointer-follow", "world-follow", "transition"] },
+                "property": { "const": "position" },
+                "reason": { "type": "string", "minLength": 1 },
+                "trigger": { "type": "string", "minLength": 1 },
+                "coordinateSpace": { "type": "string", "minLength": 1 },
+                "range": {
+                  "type": "object", "additionalProperties": false, "required": ["min", "max"],
+                  "properties": { "min": { "$ref": "#/$defs/vector2" }, "max": { "$ref": "#/$defs/vector2" } }
+                },
+                "restore": {
+                  "type": "object", "additionalProperties": false, "required": ["driver", "trigger"],
+                  "properties": { "driver": { "$ref": "#/$defs/layoutDriver" }, "trigger": { "type": "string", "minLength": 1 } }
+                }
+              },
+              "description": "功能性位置驱动必须限制当前节点和范围，并声明原生控制权恢复。"
+            },
+            "sizeDrivers": {
+              "$ref": "#/$defs/layoutSizeDrivers"
+            },
+            "imageSizing": {
+              "$ref": "#/$defs/layoutImageSizing"
+            },
+            "sizePolicy": {
+              "enum": [
+                "FIXED",
+                "STRETCH",
+                "CONTENT",
+                "FLEX"
+              ]
+            },
+            "overflowPolicy": {
+              "enum": [
+                "KEEP_VISIBLE",
+                "DECORATIVE_CROP",
+                "REFLOW",
+                "SCROLL"
+              ]
+            },
+            "safeAreaPolicy": {
+              "enum": [
+                "FULL_BLEED",
+                "INSIDE_SAFE_AREA"
+              ]
+            },
+            "interactionPolicy": {
+              "enum": [
+                "HIT_TARGET",
+                "DELEGATE_TO_PARENT",
+                "NON_INTERACTIVE"
+              ]
+            },
+            "visualOverflow": {
+              "$ref": "#/$defs/visualOverflow"
+            },
+            "independentContainerReason": {
+              "$ref": "#/$defs/independentContainerReason"
+            },
+            "minimumSize": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "width",
+                "height"
+              ],
+              "properties": {
+                "width": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            },
+            "positioning": {
+              "enum": [
+                "relative",
+                "absolute"
+              ],
+              "default": "relative",
+              "description": "默认依节点父级或位置参照布局；absolute 仅允许独立浮层本体。"
+            },
+            "floatingRootKind": {
+              "enum": [
+                "popup",
+                "floating",
+                "toast"
+              ],
+              "description": "仅独立显示层的实际本体根节点声明，内部子节点不得继承。"
+            },
+            "independentPosition": {
+              "$ref": "#/$defs/vector2",
+              "description": "绝对浮层本体当前目标位置；原始 bounds 仍是后代相对关系的基准。"
+            }
+          },
+          "description": "UI 节点必须声明分组依据、布局所有者、尺寸、溢出、安全区与交互策略。",
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "positioning": {
+                    "const": "absolute"
+                  }
+                },
+                "required": [
+                  "positioning"
+                ]
+              },
+              "then": {
+                "required": [
+                  "floatingRootKind",
+                  "independentPosition"
+                ]
+              },
+              "else": {
+                "not": {
+                  "required": [
+                    "independentPosition"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "anchor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "$ref": "#/$defs/vector2"
+            },
+            "max": {
+              "$ref": "#/$defs/vector2"
+            }
+          }
+        },
+        "pivot": {
+          "$ref": "#/$defs/vector2"
+        },
+        "constraints": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "resizePolicy": {
+          "enum": [
+            "FIXED",
+            "SCALE_WITH_PARENT",
+            "LAYOUT_REBUILD",
+            "SAFE_AREA_INSET",
+            "CAMERA_RELATIVE"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "coordinateSpace": {
+                "enum": [
+                  "CANVAS_LOCAL",
+                  "UI_TOOLKIT_PANEL",
+                  "SCREEN_SAFE_AREA"
+                ]
+              }
+            },
+            "required": [
+              "coordinateSpace"
+            ]
+          },
+          "then": {
+            "required": [
+              "uiLayout"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "hierarchyRelation": {
+                "const": "PARENT_CHILD"
+              }
+            },
+            "required": [
+              "hierarchyRelation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "uiLayout": {
+                "properties": {
+                  "groupingBasis": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "description": "节点只记录相对真实直接父节点的 PARENT_CHILD 关系；同级节点以相同 parentElementId 表达。UI 节点必须声明非空分组依据和布局策略。"
+    },
+    "visualRouteAnalysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "elementType",
+        "distinctiveVisual",
+        "selectedRoute",
+        "routeReason",
+        "sourceKind",
+        "fullScreenCapture",
+        "nativeSuitability",
+        "reuseSuitability",
+        "productionMethod",
+        "deliveryKind",
+        "finalOwner"
+      ],
+      "properties": {
+        "elementType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "distinctiveVisual": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "isDistinctive",
+            "observedFeatures",
+            "assetFirstDecision"
+          ],
+          "properties": {
+            "isDistinctive": {
+              "type": "boolean"
+            },
+            "observedFeatures": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "assetFirstDecision": {
+              "enum": [
+                "ASSET_FIRST",
+                "NATIVE_ALLOWED"
+              ]
+            }
+          }
+        },
+        "selectedRoute": {
+          "$ref": "#/$defs/visualSourceRoute"
+        },
+        "routeReason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceKind": {
+          "const": "ATOMIC"
+        },
+        "fullScreenCapture": {
+          "const": false
+        },
+        "nativeSuitability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "eligible",
+            "primitiveBasis",
+            "reason",
+            "evidence"
+          ],
+          "properties": {
+            "eligible": {
+              "type": "boolean"
+            },
+            "primitiveBasis": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "TEXT",
+                  "DYNAMIC_DATA",
+                  "LAYOUT",
+                  "BASIC_GEOMETRY",
+                  "PROGRESS",
+                  "PARTICLE",
+                  "SHADER"
+                ]
+              }
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "reuseSuitability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "eligible",
+            "reason",
+            "evidence"
+          ],
+          "properties": {
+            "eligible": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "reuseBinding": {
+          "$ref": "#/$defs/reuseBinding"
+        },
+        "productionMethod": {
+          "enum": [
+            "AUTHORED_RASTER",
+            "GENERATED_RASTER",
+            "REUSE",
+            "UNITY_NATIVE",
+            "MODEL_3D",
+            "MATERIAL",
+            "VFX"
+          ]
+        },
+        "deliveryKind": {
+          "enum": [
+            "IMAGE_ASSET",
+            "EXISTING_ASSET",
+            "UNITY_COMPONENT",
+            "MODEL",
+            "MATERIAL",
+            "VFX"
+          ]
+        },
+        "finalOwner": {
+          "enum": [
+            "FIXED_PRODUCTION_VISUAL",
+            "RUNTIME_DATA",
+            "RUNTIME_RENDERED",
+            "RUNTIME_PROGRAM"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "selectedRoute": {
+                "const": "UNITY_NATIVE"
+              }
+            },
+            "required": [
+              "selectedRoute"
+            ]
+          },
+          "then": {
+            "properties": {
+              "nativeSuitability": {
+                "properties": {
+                  "eligible": {
+                    "const": true
+                  },
+                  "primitiveBasis": {
+                    "contains": {
+                      "enum": [
+                        "TEXT",
+                        "DYNAMIC_DATA",
+                        "LAYOUT",
+                        "BASIC_GEOMETRY",
+                        "PROGRESS",
+                        "PARTICLE",
+                        "SHADER"
+                      ]
+                    }
+                  }
+                }
+              },
+              "distinctiveVisual": {
+                "properties": {
+                  "assetFirstDecision": {
+                    "const": "NATIVE_ALLOWED"
+                  }
+                }
+              },
+              "productionMethod": {
+                "enum": [
+                  "UNITY_NATIVE",
+                  "VFX"
+                ]
+              },
+              "deliveryKind": {
+                "enum": [
+                  "UNITY_COMPONENT",
+                  "VFX"
+                ]
+              },
+              "finalOwner": {
+                "enum": [
+                  "RUNTIME_DATA",
+                  "RUNTIME_RENDERED",
+                  "RUNTIME_PROGRAM"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "selectedRoute": {
+                "const": "REUSE"
+              }
+            },
+            "required": [
+              "selectedRoute"
+            ]
+          },
+          "then": {
+            "required": [
+              "reuseBinding"
+            ],
+            "properties": {
+              "reuseSuitability": {
+                "properties": {
+                  "eligible": {
+                    "const": true
+                  }
+                }
+              },
+              "productionMethod": {
+                "const": "REUSE"
+              },
+              "deliveryKind": {
+                "const": "EXISTING_ASSET"
+              },
+              "finalOwner": {
+                "const": "FIXED_PRODUCTION_VISUAL"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "selectedRoute": {
+                "const": "IMAGE_ASSET"
+              }
+            },
+            "required": [
+              "selectedRoute"
+            ]
+          },
+          "then": {
+            "properties": {
+              "productionMethod": {
+                "enum": [
+                  "AUTHORED_RASTER",
+                  "GENERATED_RASTER"
+                ]
+              },
+              "deliveryKind": {
+                "const": "IMAGE_ASSET"
+              },
+              "finalOwner": {
+                "const": "FIXED_PRODUCTION_VISUAL"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "selectedRoute": {
+                "const": "MODEL_3D"
+              }
+            },
+            "required": [
+              "selectedRoute"
+            ]
+          },
+          "then": {
+            "properties": {
+              "productionMethod": {
+                "const": "MODEL_3D"
+              },
+              "deliveryKind": {
+                "const": "MODEL"
+              },
+              "finalOwner": {
+                "const": "FIXED_PRODUCTION_VISUAL"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "selectedRoute": {
+                "const": "MATERIAL"
+              }
+            },
+            "required": [
+              "selectedRoute"
+            ]
+          },
+          "then": {
+            "properties": {
+              "productionMethod": {
+                "const": "MATERIAL"
+              },
+              "deliveryKind": {
+                "const": "MATERIAL"
+              },
+              "finalOwner": {
+                "enum": [
+                  "FIXED_PRODUCTION_VISUAL",
+                  "RUNTIME_RENDERED"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "selectedRoute": {
+                "const": "VFX"
+              }
+            },
+            "required": [
+              "selectedRoute"
+            ]
+          },
+          "then": {
+            "properties": {
+              "productionMethod": {
+                "const": "VFX"
+              },
+              "deliveryKind": {
+                "const": "VFX"
+              },
+              "finalOwner": {
+                "enum": [
+                  "RUNTIME_RENDERED",
+                  "RUNTIME_PROGRAM"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "distinctiveVisual": {
+                "properties": {
+                  "isDistinctive": {
+                    "const": true
+                  }
+                }
+              }
+            },
+            "required": [
+              "distinctiveVisual"
+            ]
+          },
+          "then": {
+            "if": {
+              "properties": {
+                "selectedRoute": {
+                  "const": "UNITY_NATIVE"
+                }
+              },
+              "required": [
+                "selectedRoute"
+              ]
+            },
+            "then": {
+              "description": "显著外观只有独立文字且原语仅为 TEXT 时可采用 Unity 原生文本路线，非文字效果不得借此绕过素材约束。",
+              "required": [
+                "elementType",
+                "nativeSuitability"
+              ],
+              "properties": {
+                "elementType": {
+                  "const": "text"
+                },
+                "nativeSuitability": {
+                  "required": [
+                    "primitiveBasis"
+                  ],
+                  "properties": {
+                    "primitiveBasis": {
+                      "const": [
+                        "TEXT"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "assemblyAnalysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strategy",
+        "unityAssetType",
+        "nodeId",
+        "parentNodeId",
+        "layoutSystem",
+        "fullScreenCapture",
+        "evidence"
+      ],
+      "properties": {
+        "strategy": {
+          "const": "STRUCTURED_UNITY_ASSEMBLY"
+        },
+        "unityAssetType": {
+          "enum": [
+            "SCENE",
+            "PREFAB",
+            "UXML",
+            "UIDOCUMENT",
+            "CANVAS",
+            "TRANSFORM"
+          ]
+        },
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parentNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "layoutSystem": {
+          "enum": [
+            "RECT_TRANSFORM",
+            "UI_TOOLKIT",
+            "CANVAS",
+            "TRANSFORM",
+            "NONE"
+          ]
+        },
+        "fullScreenCapture": {
+          "const": false
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        }
+      },
+      "description": "只记录 Scene、Prefab、UXML、UIDocument、Canvas 或 Transform 的结构化装配事实。"
+    },
+    "responsiveContractRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contractId",
+        "version",
+        "path",
+        "scope"
+      ],
+      "properties": {
+        "contractId": {
+          "$ref": "#/$defs/taskId"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "$ref": "#/$defs/projectRelativePath"
+        },
+        "scope": {
+          "enum": [
+            "PROJECT",
+            "SCENE",
+            "DISPLAY_LAYER",
+            "MODULE"
+          ]
+        }
+      }
+    },
+    "contractVersions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "responsive",
+        "layout",
+        "visualBaseline"
+      ],
+      "properties": {
+        "responsive": {
+          "type": "string",
+          "minLength": 1
+        },
+        "layout": {
+          "type": "string",
+          "minLength": 1
+        },
+        "visualBaseline": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "runtimeMeasurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runtimeMeasured",
+        "measuredAtUtc",
+        "screen",
+        "gameView",
+        "camera",
+        "canvas",
+        "safeArea",
+        "orientation",
+        "resize",
+        "inputHitTests",
+        "screenshot",
+        "stateTrace",
+        "verificationStatus"
+      ],
+      "properties": {
+        "runtimeMeasured": {
+          "const": true
+        },
+        "measuredAtUtc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "(?:[Zz]|[+]00:00)$"
+        },
+        "screen": {
+          "$ref": "#/$defs/size2d"
+        },
+        "gameView": {
+          "$ref": "#/$defs/size2d"
+        },
+        "backbuffer": {
+          "$ref": "#/$defs/size2d"
+        },
+        "renderTexture": {
+          "$ref": "#/$defs/size2d"
+        },
+        "camera": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pixelRect",
+            "orthographicSize",
+            "projection"
+          ],
+          "properties": {
+            "pixelRect": {
+              "$ref": "#/$defs/rect"
+            },
+            "orthographicSize": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0
+            },
+            "projection": {
+              "enum": [
+                "ORTHOGRAPHIC",
+                "PERSPECTIVE"
+              ]
+            }
+          }
+        },
+        "canvas": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "CANVAS_SCALER",
+                "PANEL_SETTINGS"
+              ]
+            },
+            "canvasScaler": {
+              "type": "object",
+              "minProperties": 1
+            },
+            "panelSettings": {
+              "type": "object",
+              "minProperties": 1
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "canvasScaler"
+              ]
+            },
+            {
+              "required": [
+                "panelSettings"
+              ]
+            }
+          ]
+        },
+        "safeArea": {
+          "$ref": "#/$defs/rect"
+        },
+        "orientation": {
+          "enum": [
+            "PORTRAIT",
+            "LANDSCAPE",
+            "PORTRAIT_UPSIDE_DOWN",
+            "LANDSCAPE_LEFT",
+            "LANDSCAPE_RIGHT"
+          ]
+        },
+        "resize": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "observed",
+            "trajectory"
+          ],
+          "properties": {
+            "observed": {
+              "type": "boolean"
+            },
+            "trajectory": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/resizeStep"
+              }
+            }
+          }
+        },
+        "inputHitTests": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "system",
+              "targetNodeId",
+              "hit",
+              "position"
+            ],
+            "properties": {
+              "system": {
+                "enum": [
+                  "EVENT_SYSTEM",
+                  "INPUT_SYSTEM",
+                  "BOTH"
+                ]
+              },
+              "targetNodeId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "hit": {
+                "type": "boolean"
+              },
+              "position": {
+                "$ref": "#/$defs/vector2"
+              }
+            }
+          }
+        },
+        "screenshot": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "width",
+            "height",
+            "capturedAtUtc"
+          ],
+          "properties": {
+            "path": {
+              "$ref": "#/$defs/projectRelativePath"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "capturedAtUtc": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "(?:[Zz]|[+]00:00)$"
+            }
+          }
+        },
+        "stateTrace": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "stateId",
+              "action"
+            ],
+            "properties": {
+              "stateId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "verificationStatus": {
+          "enum": [
+            "PASS",
+            "NOT_RUN",
+            "FAIL"
+          ]
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "backbuffer"
+          ]
+        },
+        {
+          "required": [
+            "renderTexture"
+          ]
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "canvas": {
+                "properties": {
+                  "kind": {
+                    "const": "CANVAS_SCALER"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "canvas": {
+                "required": [
+                  "canvasScaler"
+                ],
+                "not": {
+                  "required": [
+                    "panelSettings"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "canvas": {
+                "properties": {
+                  "kind": {
+                    "const": "PANEL_SETTINGS"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "canvas": {
+                "required": [
+                  "panelSettings"
+                ],
+                "not": {
+                  "required": [
+                    "canvasScaler"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verificationStatus": {
+                "const": "PASS"
+              }
+            },
+            "required": [
+              "verificationStatus"
+            ]
+          },
+          "then": {
+            "properties": {
+              "resize": {
+                "properties": {
+                  "observed": {
+                    "const": true
+                  }
+                }
+              },
+              "inputHitTests": {
+                "items": {
+                  "properties": {
+                    "hit": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "description": "V4/PASS 只能由 Unity Editor/Player 的真实运行测量产生，不能以推导值替代。"
+    },
+    "reuseBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assetGuid",
+        "sourcePath",
+        "importer",
+        "consumerNodeIds"
+      ],
+      "properties": {
+        "assetGuid": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{32}$"
+        },
+        "sourcePath": {
+          "$ref": "#/$defs/projectRelativePath"
+        },
+        "importer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "settingsFingerprint"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "minLength": 1
+            },
+            "settingsFingerprint": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "consumerNodeIds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "vector2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
+    },
+    "vector3": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "z": {
+          "type": "number"
+        }
+      }
+    },
+    "size2d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "rect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "resizeStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "orientation"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "orientation": {
+          "enum": [
+            "PORTRAIT",
+            "LANDSCAPE",
+            "PORTRAIT_UPSIDE_DOWN",
+            "LANDSCAPE_LEFT",
+            "LANDSCAPE_RIGHT"
+          ]
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approvalType",
+        "authority",
+        "subjectId",
+        "subjectVersion",
+        "approvedBy",
+        "approvedAtUtc",
+        "evidencePath"
+      ],
+      "properties": {
+        "approvalType": {
+          "enum": [
+            "VISUAL_BASELINE",
+            "GAME_VISUAL",
+            "UI_VISUAL",
+            "IMPLEMENTATION_VISUAL",
+            "RUNTIME_VISUAL",
+            "PREFAB_STRUCTURE",
+            "ASSET_MAP",
+            "DECOMPOSITION",
+            "GRILLING_DECISION",
+            "QUALITY_GATE",
+            "RELEASE",
+            "RISK_WAIVER"
+          ]
+        },
+        "authority": {
+          "enum": [
+            "USER",
+            "INDEPENDENT_REVIEWER"
+          ]
+        },
+        "subjectId": {
+          "$ref": "#/$defs/taskId"
+        },
+        "subjectVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approvedBy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approvedAtUtc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "(?:[Zz]|[+]00:00)$"
+        },
+        "evidencePath": {
+          "$ref": "#/$defs/projectRelativePath"
+        },
+        "approvalScope": {
+          "$ref": "#/$defs/splitPlanApprovalScope"
+        },
+        "reviewTaskId": {
+          "$ref": "#/$defs/taskId"
+        },
+        "reviewDiscipline": {
+          "enum": [
+            "VISUAL_CONSISTENCY",
+            "UNITY_FEASIBILITY",
+            "UX_READABILITY",
+            "QA",
+            "RELEASE"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "authority": {
+                "const": "INDEPENDENT_REVIEWER"
+              }
+            },
+            "required": [
+              "authority"
+            ]
+          },
+          "then": {
+            "required": [
+              "reviewTaskId",
+              "reviewDiscipline"
+            ]
+          }
+        }
+      ]
+    },
+    "splitPlanApproval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approvalType",
+        "authority",
+        "subjectId",
+        "subjectVersion",
+        "approvedBy",
+        "approvedAtUtc",
+        "evidencePath",
+        "approvalScope"
+      ],
+      "properties": {
+        "approvalType": {
+          "const": "ASSET_MAP"
+        },
+        "authority": {
+          "const": "USER"
+        },
+        "subjectId": {
+          "$ref": "#/$defs/taskId"
+        },
+        "subjectVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approvedBy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approvedAtUtc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "(?:[Zz]|[+]00:00)$"
+        },
+        "evidencePath": {
+          "$ref": "#/$defs/projectRelativePath"
+        },
+        "approvalScope": {
+          "$ref": "#/$defs/splitPlanApprovalScope"
+        }
+      }
+    },
+    "splitPlanAnnotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "elementIndex",
+        "itemId",
+        "coordinateSpace",
+        "bounds",
+        "label",
+        "productionRoute",
+        "brief",
+        "parentElementId",
+        "semanticGrouping",
+        "visualRouteAnalysis",
+        "assemblyAnalysis",
+        "layoutBinding"
+      ],
+      "properties": {
+        "elementIndex": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "itemId": {
+          "$ref": "#/$defs/taskId"
+        },
+        "coordinateSpace": {
+          "const": "EFFECT_IMAGE_PIXELS"
+        },
+        "productionRoute": {
+          "$ref": "#/$defs/productionRoute"
+        },
+        "bounds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "brief": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parentElementId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "semanticGrouping": {
+          "$ref": "#/$defs/semanticGrouping"
+        },
+        "visualRouteAnalysis": {
+          "$ref": "#/$defs/visualRouteAnalysis"
+        },
+        "assemblyAnalysis": {
+          "$ref": "#/$defs/assemblyAnalysis"
+        },
+        "layoutBinding": {
+          "$ref": "#/$defs/layoutBinding"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "assemblyAnalysis": {
+                "properties": {
+                  "layoutSystem": {
+                    "enum": [
+                      "RECT_TRANSFORM",
+                      "UI_TOOLKIT",
+                      "CANVAS"
+                    ]
+                  }
+                },
+                "required": [
+                  "layoutSystem"
+                ]
+              }
+            },
+            "required": [
+              "assemblyAnalysis"
+            ]
+          },
+          "then": {
+            "properties": {
+              "layoutBinding": {
+                "required": [
+                  "uiLayout"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "splitPlanApprovalScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "annotatedPreview",
+        "sourceHighFidelity",
+        "items",
+        "excludedElements"
+      ],
+      "properties": {
+        "annotatedPreview": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "path",
+            "sourcePath",
+            "sourceVersion",
+            "width",
+            "height",
+            "annotations"
+          ],
+          "properties": {
+            "type": {
+              "const": "annotated-split-preview"
+            },
+            "path": {
+              "$ref": "#/$defs/projectRelativePath"
+            },
+            "sourcePath": {
+              "$ref": "#/$defs/projectRelativePath"
+            },
+            "sourceVersion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "annotations": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/splitPlanAnnotation"
+              }
+            }
+          }
+        },
+        "sourceHighFidelity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subjectId",
+            "subjectVersion",
+            "path"
+          ],
+          "properties": {
+            "subjectId": {
+              "$ref": "#/$defs/taskId"
+            },
+            "subjectVersion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "path": {
+              "$ref": "#/$defs/projectRelativePath"
+            }
+          }
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "resourceId",
+              "itemVersion",
+              "elementIndex",
+              "assetType",
+              "purpose",
+              "generationBrief",
+              "bounds",
+              "stateVariants",
+              "targetPrefabNodeIds",
+              "targetPath",
+              "delivery",
+              "action",
+              "splitRationale"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/taskId"
+              },
+              "resourceId": {
+                "$ref": "#/$defs/taskId"
+              },
+              "itemVersion": {
+                "type": "string",
+                "minLength": 1
+              },
+              "elementIndex": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "assetType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "purpose": {
+                "type": "string",
+                "minLength": 1
+              },
+              "generationBrief": {
+                "type": "string",
+                "minLength": 1
+              },
+              "bounds": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y",
+                  "width",
+                  "height"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              "targetSize": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "width",
+                  "height"
+                ],
+                "properties": {
+                  "width": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              "alphaRequired": {
+                "type": "boolean"
+              },
+              "pivot": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "pixelsPerUnit": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "border": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "stateVariants": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "description"
+                  ],
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/taskId"
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              "targetPrefabNodeIds": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/taskId"
+                }
+              },
+              "targetPath": {
+                "$ref": "#/$defs/projectRelativePath"
+              },
+              "delivery": {
+                "enum": [
+                  "SINGLE_SPRITE",
+                  "SPRITE_SHEET",
+                  "ATLAS",
+                  "UI_TEXTURE",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "action": {
+                "$ref": "#/$defs/productionRoute"
+              },
+              "existingAssetId": {
+                "$ref": "#/$defs/taskId"
+              },
+              "reuseReason": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reuseResourcePlan": {
+                "$ref": "./reuse-resource-plan.schema.json#/$defs/reuseResourcePlan"
+              },
+              "splitRationale": {
+                "type": "string",
+                "minLength": 1
+              },
+              "nineSlice": {
+                "$ref": "#/$defs/nineSlice"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "action": {
+                      "const": "REUSE"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "existingAssetId",
+                    "reuseReason",
+                    "reuseResourcePlan"
+                  ]
+                },
+                "else": {
+                  "not": {
+                    "required": [
+                      "reuseResourcePlan"
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "delivery": {
+                      "const": "NOT_APPLICABLE"
+                    }
+                  },
+                  "required": [
+                    "delivery"
+                  ]
+                },
+                "then": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "targetSize"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "alphaRequired"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "pivot"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "pixelsPerUnit"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "border"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "else": {
+                  "required": [
+                    "targetSize",
+                    "alphaRequired",
+                    "pivot",
+                    "pixelsPerUnit",
+                    "border"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "action": {
+                      "enum": [
+                        "MODEL_3D",
+                        "MATERIAL",
+                        "VFX",
+                        "CODE",
+                        "PROGRAMMATIC"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "delivery": {
+                      "const": "NOT_APPLICABLE"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "action": {
+                      "enum": [
+                        "GENERATE",
+                        "REDRAW",
+                        "REUSE"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "delivery": {
+                      "enum": [
+                        "SINGLE_SPRITE",
+                        "SPRITE_SHEET",
+                        "ATLAS",
+                        "UI_TEXTURE"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "assetType": {
+                      "const": "UI_SKIN"
+                    }
+                  },
+                  "required": [
+                    "assetType"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "nineSlice"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "excludedElements": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "description",
+              "reason"
+            ],
+            "properties": {
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "path"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "$ref": "#/$defs/projectRelativePath"
+        },
+        "projectId": {
+          "$ref": "#/$defs/taskId"
+        },
+        "subjectId": {
+          "$ref": "#/$defs/taskId"
+        },
+        "subjectVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceRevision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "projectStateVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "buildVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifactType": {
+          "enum": [
+            "WINDOWS_EXECUTABLE",
+            "ANDROID_APK",
+            "ANDROID_APP_BUNDLE",
+            "IOS_IPA"
+          ]
+        },
+        "platform": {
+          "enum": [
+            "WINDOWS",
+            "ANDROID",
+            "IOS",
+            "IPADOS"
+          ]
+        },
+        "qualityResults": {
+          "$ref": "#/$defs/artQualityResults"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "platform-build-artifact"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "artifactType",
+              "platform",
+              "projectId",
+              "subjectId",
+              "subjectVersion",
+              "sourceRevision",
+              "projectStateVersion",
+              "buildVersion"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "platform-adaptation-test-report"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "platform",
+              "projectId",
+              "subjectId",
+              "subjectVersion",
+              "sourceRevision",
+              "projectStateVersion",
+              "buildVersion"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "artifactType": {
+                "const": "WINDOWS_EXECUTABLE"
+              }
+            },
+            "required": [
+              "artifactType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "platform": {
+                "const": "WINDOWS"
+              },
+              "path": {
+                "pattern": "\\.[Ee][Xx][Ee]$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "artifactType": {
+                "const": "ANDROID_APK"
+              }
+            },
+            "required": [
+              "artifactType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "platform": {
+                "const": "ANDROID"
+              },
+              "path": {
+                "pattern": "\\.[Aa][Pp][Kk]$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "artifactType": {
+                "const": "ANDROID_APP_BUNDLE"
+              }
+            },
+            "required": [
+              "artifactType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "platform": {
+                "const": "ANDROID"
+              },
+              "path": {
+                "pattern": "\\.[Aa][Aa][Bb]$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "artifactType": {
+                "const": "IOS_IPA"
+              }
+            },
+            "required": [
+              "artifactType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "platform": {
+                "enum": [
+                  "IOS",
+                  "IPADOS"
+                ]
+              },
+              "path": {
+                "pattern": "\\.[Ii][Pp][Aa]$"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "grillingEvidence": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/evidence"
+        },
+        {
+          "required": [
+            "projectId",
+            "subjectId",
+            "subjectVersion",
+            "sourceRevision",
+            "projectStateVersion"
+          ],
+          "properties": {
+            "type": {
+              "const": "grilling-record"
+            }
+          }
+        }
+      ]
+    },
+    "candidateSnapshot": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/evidence"
+        },
+        {
+          "required": [
+            "projectId",
+            "subjectId",
+            "subjectVersion",
+            "sourceRevision",
+            "projectStateVersion"
+          ],
+          "properties": {
+            "type": {
+              "const": "grilling-subject-snapshot"
+            }
+          }
+        }
+      ]
+    },
+    "checkResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/taskId"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED",
+            "NOT_RUN"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "failureReason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "PASS"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "FAIL",
+                  "BLOCKED"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "failureReason"
+            ]
+          }
+        }
+      ]
+    },
+    "nineSlice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "reason"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "stretch",
+            "not-applicable"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceSize": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "width",
+            "height"
+          ],
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "border": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "Unity 源像素顺序：left,bottom,right,top；不可与显示框尺寸混用。"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "stretch"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "sourceSize",
+              "border"
+            ],
+            "properties": {
+              "border": {
+                "contains": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "sourceSize"
+                  ]
+                },
+                {
+                  "required": [
+                    "border"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "artQualityResults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "themeFit",
+        "audienceFit",
+        "gameplayReadability",
+        "viewingComfort",
+        "artCompletion"
+      ],
+      "properties": {
+        "themeFit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "reason"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "PASS",
+                "FAIL",
+                "NOT_RUN"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "audienceFit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "reason"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "PASS",
+                "FAIL",
+                "NOT_RUN"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "gameplayReadability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "reason"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "PASS",
+                "FAIL",
+                "NOT_RUN"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "viewingComfort": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "reason"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "PASS",
+                "FAIL",
+                "NOT_RUN"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "artCompletion": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "reason"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "PASS",
+                "FAIL",
+                "NOT_RUN"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "capability": "app-release",
+  "adapters": {
+    "roblox": [
+      {
+        "sourceSkill": "roblox-game-release",
+        "path": "../app-stack-roblox/references/native-contracts.md",
+        "section": "mode-roblox-game-release",
+        "mode": "roblox-game-release",
+        "when": "当前项目实际使用 Roblox Studio，执行该能力的原生实施与验证时。"
+      }
+    ],
+    "unity": [
+      {
+        "sourceSkill": "unity-game-release",
+        "path": "../app-stack-unity/references/native-contracts.md",
+        "section": "mode-unity-game-release",
+        "mode": "unity-game-release",
+        "when": "仅当项目技术栈为 Unity，且任务属于“候选交付与发布准备”时使用此原生专项能力。"
+      }
+    ],
+    "cocos": [
+      {
+        "sourceSkill": "cocos-game-release",
+        "path": "../app-stack-cocos/references/native-contracts.md",
+        "section": "mode-cocos-game-release",
+        "mode": "cocos-game-release",
+        "when": "仅当项目技术栈为 Cocos Creator，且任务属于“候选交付与发布准备”时使用此原生专项能力。"
+      }
+    ],
+    "phaser": [
+      {
+        "sourceSkill": "phaser4-game-release",
+        "path": "../app-stack-phaser/references/native-contracts.md",
+        "section": "mode-phaser4-game-release",
+        "mode": "phaser4-game-release",
+        "when": "仅当项目技术栈为 Phaser，且任务属于“候选交付与发布准备”时使用此原生专项能力。"
+      }
+    ],
+    "threejs": [
+      {
+        "sourceSkill": "threejs-game-release",
+        "path": "../app-stack-threejs/references/native-contracts.md",
+        "section": "mode-threejs-game-release",
+        "mode": "threejs-game-release",
+        "when": "仅当项目技术栈为 Three.js，且任务属于“候选交付与发布准备”时使用此原生专项能力。"
+      }
+    ],
+    "flutter": [
+      {
+        "sourceSkill": "flutter-release-readiness",
+        "path": "../app-stack-flutter/references/native-contracts.md",
+        "section": "mode-flutter-release-readiness",
+        "mode": "flutter-release-readiness",
+        "when": "仅当项目技术栈为 Flutter，且任务属于“候选交付与发布准备”时使用此原生专项能力。"
+      }
+    ],
+    "esp32": [
+      {
+        "sourceSkill": "esp32-release",
+        "path": "../app-stack-esp32/references/native-contracts.md",
+        "section": "mode-esp32-release",
+        "mode": "esp32-release",
+        "when": "当前项目为 ESP32 自带屏幕 GUI，执行本能力的设备端实施与验证时。"
+      }
+    ],
+    "nodejs": [
+      {
+        "sourceSkill": "nodejs-release",
+        "path": "../app-stack-nodejs/references/native-contracts.md",
+        "section": "mode-nodejs-release",
+        "mode": "nodejs-release",
+        "when": "当前模块实际运行在Node.js服务器、后台任务或消息消费者，执行本能力的服务端开发与验证时。"
+      }
+    ],
+    "expo": [
+      {
+        "sourceSkill": "expo-release",
+        "path": "../app-stack-expo/references/native-contracts.md",
+        "section": "mode-expo-release",
+        "mode": "expo-release",
+        "when": "当前项目为 Expo / React Native，执行本能力的应用端实施与验证时。"
+      }
+    ]
+  },
+  "sharedWorkflows": [
+    {
+      "id": "tool-capability-verification",
+      "path": "../app-domain-toolkit/references/tool-capability-verification.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "flutter", "expo", "esp32", "nodejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "release-readiness",
+      "path": "references/release-readiness.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "flutter", "expo", "esp32", "nodejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "channel-platform-integration",
+      "path": "references/channel-platform-integration.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "flutter", "expo", "esp32", "nodejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "channel-sdk-selection",
+      "path": "references/channel-sdk-selection.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "flutter", "expo", "esp32", "nodejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "taptap-cli",
+      "path": "references/channel-platforms/taptap.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "flutter", "expo", "esp32", "nodejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "taptap-runtime",
+      "path": "references/taptap-runtime-integration.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "flutter", "expo", "nodejs"],
+      "onDemand": true
+    },
+    {
+      "id": "taptap-ad-integration",
+      "path": "references/taptap-ad-integration.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "flutter", "expo"],
+      "onDemand": true
+    },
+    {
+      "id": "taptap-materials-policy",
+      "path": "references/taptap-materials-policy.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "flutter", "expo", "nodejs"],
+      "onDemand": true
+    },
+    {
+      "id": "release",
+      "path": "../app-domain-toolkit/references/release.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ]
+    },
+    {
+      "id": "git-minimal-submission",
+      "path": "../app-domain-toolkit/references/git-minimal-submission.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    }
+  ]
+}

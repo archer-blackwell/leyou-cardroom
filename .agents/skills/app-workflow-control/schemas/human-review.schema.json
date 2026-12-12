@@ -1,0 +1,352 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "与对象及阶段绑定的用户视觉确认",
+  "description": "该文件只记录聊天中真实发生的确认，不可由代理代写为用户批准。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "objectId",
+    "stage",
+    "purpose",
+    "decision",
+    "userMessageRef"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "BASELINE"
+          }
+        },
+        "required": [
+          "stage"
+        ]
+      },
+      "then": {
+        "required": [
+          "targetRef",
+          "targetSha256"
+        ]
+      }
+    }
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "objectId": {
+      "type": "string"
+    },
+    "candidateId": {
+      "type": "string"
+    },
+    "stage": {
+      "enum": [
+        "BASELINE",
+        "V2",
+        "V3",
+        "V4",
+        "V5"
+      ]
+    },
+    "purpose": {
+      "enum": [
+        "visual-baseline",
+        "target",
+        "decomposition",
+        "layout",
+        "representative-sample",
+        "design-change",
+        "imported-assets",
+        "runtime-acceptance"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "designItemIds",
+        "conditionIds"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "full-object",
+            "representative-sample",
+            "design-items"
+          ]
+        },
+        "designItemIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "conditionIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "properties": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "structure",
+              "size",
+              "spacing",
+              "typography",
+              "color",
+              "border",
+              "shape",
+              "appearance",
+              "touchTarget",
+              "states"
+            ]
+          }
+        }
+      }
+    },
+    "designReconstructionRef": {
+      "$ref": "#/properties/referenceTarget"
+    },
+    "comparisonRef": {
+      "$ref": "#/properties/referenceTarget"
+    },
+    "assetReviewRef": {
+      "$ref": "#/properties/referenceTarget"
+    },
+    "decision": {
+      "enum": [
+        "APPROVED",
+        "REJECTED"
+      ]
+    },
+    "userMessageRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rebuildAuthorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "userMessageRef"],
+      "properties": {
+        "scope": {"const": "faithful"},
+        "userMessageRef": {"type": "string", "minLength": 1}
+      }
+    },
+    "approvedTargetRefs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/properties/referenceTarget"}
+    },
+    "visualSourceRef": {"$ref": "#/properties/referenceTarget"},
+    "approvedVisualSourceRefs": {
+      "type": "array", "minItems": 1,
+      "items": {"$ref": "#/properties/referenceTarget"}
+    },
+    "workItemId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "targetId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "hostId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "layerType": {
+      "type": "string",
+      "minLength": 1
+    },
+    "boardProfileRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "platformProfileRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "layoutSpecRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "assetManifestRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "runtimeContextRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "targetRef": {
+      "type": "string"
+    },
+    "targetSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "referenceTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "decompositionReviewRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "qualityChecks": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dimension",
+          "status",
+          "evidenceRef"
+        ],
+        "properties": {
+          "dimension": {
+            "enum": [
+              "themeFit",
+              "audienceFit",
+              "taskReadability",
+              "viewingComfort",
+              "artCompletion"
+            ]
+          },
+          "status": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "NOT_RUN"
+            ]
+          },
+          "evidenceRef": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "figmaDesignRef": {
+      "$ref": "#/properties/referenceTarget"
+    },
+    "figmaTargetRefs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/properties/referenceTarget"
+      }
+    }
+  }
+}

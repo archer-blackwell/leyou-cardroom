@@ -1,0 +1,26 @@
+{
+  "name": "leyou-cardroom",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.12"
+  },
+  "scripts": {
+    "start": "node server/local.ts",
+    "test": "node --test tests/*.test.ts",
+    "start:server": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/start-local.ps1",
+    "build:server": "tsc -p tsconfig.server-build.json && node tools/build-admin.mjs",
+    "start:admin": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/start-local.ps1 -OpenAdmin",
+    "build:admin": "node tools/build-admin.mjs",
+    "start:game": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/open-wechat.ps1",
+    "build:game": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/build-wechat.ps1"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "jpeg-js": "0.4.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

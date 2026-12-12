@@ -1,0 +1,14 @@
+node_modules/
+**/.local/*
+!/.local/README.md
+__pycache__/
+*.py[cod]
+.env
+.env.*
+client/build/
+client/library/
+client/temp/
+client/local/
+client/profiles/
+client/*.log
+/dist/

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "objectId": "replace-with-object-id",
+  "candidateId": "replace-with-candidate-id",
+  "workItemId": "replace-with-work-item-id",
+  "targetId": "replace-with-target-id",
+  "stage": "V2",
+  "purpose": "target",
+  "scope": {"kind": "full-object", "designItemIds": [], "conditionIds": []},
+  "decision": "REJECTED",
+  "userMessageRef": "replace-with-real-message-reference",
+  "targetRef": "art/candidates/candidate.png",
+  "targetSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "referenceTarget": {"path": "art/candidates/candidate.png", "sha256": "0000000000000000000000000000000000000000000000000000000000000000"},
+  "qualityChecks": [
+    {"dimension": "themeFit", "status": "NOT_RUN", "evidenceRef": ""},
+    {"dimension": "audienceFit", "status": "NOT_RUN", "evidenceRef": ""},
+    {"dimension": "taskReadability", "status": "NOT_RUN", "evidenceRef": ""},
+    {"dimension": "viewingComfort", "status": "NOT_RUN", "evidenceRef": ""},
+    {"dimension": "artCompletion", "status": "NOT_RUN", "evidenceRef": ""}
+  ]
+}

@@ -1,0 +1,10 @@
+Leyou Cardroom poker artwork
+
+Original paper, suit outlines, printed layout and teahouse card backs.
+Original court figures and the upright Joker figures were generated for this
+project. The warm Joker is a Chinese opera comic performer; the cool Joker
+is a silver-armoured swordsman. See tools/poker-art/joker-portraits.md.
+
+Rank outlines: Noto Sans SC, SIL Open Font License 1.1 (NotoSansSC.txt).
+Joker lettering: Noto Serif SC, SIL Open Font License 1.1 (NotoSerifSC.txt).
+Offline print sources: tools/poker-art.

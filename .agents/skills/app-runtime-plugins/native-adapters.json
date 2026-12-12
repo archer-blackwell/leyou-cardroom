@@ -1,0 +1,42 @@
+{
+  "capability": "app-runtime-plugins",
+  "adapters": {
+    "threejs": [
+      {
+        "sourceSkill": "threejs-game-plugins",
+        "path": "../app-stack-threejs/references/native-contracts.md",
+        "section": "mode-threejs-game-plugins",
+        "mode": "Three.js 运行时插件与扩展",
+        "when": "需要选择或接入Three addons、物理/碰撞查询/导航、模型decoder或后处理扩展，并核实其版本、生命周期和运行预算时。"
+      }
+    ],
+    "esp32": [
+      {
+        "sourceSkill": "esp32-runtime-plugins",
+        "path": "../app-stack-esp32/references/native-contracts.md",
+        "section": "mode-esp32-runtime-plugins",
+        "mode": "esp32-runtime-plugins",
+        "when": "当前项目为 ESP32 自带屏幕 GUI，执行本能力的设备端实施与验证时。"
+      }
+    ],
+    "nodejs": [
+      {
+        "sourceSkill": "nodejs-runtime-plugins",
+        "path": "../app-stack-nodejs/references/native-contracts.md",
+        "section": "mode-nodejs-runtime-plugins",
+        "mode": "nodejs-runtime-plugins",
+        "when": "当前模块实际运行在Node.js服务器、后台任务或消息消费者，执行本能力的服务端开发与验证时。"
+      }
+    ],
+    "expo": [
+      {
+        "sourceSkill": "expo-runtime-plugins",
+        "path": "../app-stack-expo/references/native-contracts.md",
+        "section": "mode-expo-runtime-plugins",
+        "mode": "expo-runtime-plugins",
+        "when": "当前项目为 Expo / React Native，执行本能力的应用端实施与验证时。"
+      }
+    ]
+  },
+  "sharedWorkflows": []
+}

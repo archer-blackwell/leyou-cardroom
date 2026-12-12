@@ -1,0 +1,1144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://app-creator-skills.local/app-workflow-control/work-item.schema.json",
+  "title": "统一应用与游戏工作项",
+  "description": "游戏、应用、设备 GUI 与服务器共用状态合同；V0-V5 视觉字段仅在实际显示工作项中绑定。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "workItemId",
+    "projectId",
+    "stack",
+    "workItemType",
+    "stageId",
+    "globalState",
+    "objective",
+    "allowedPaths",
+    "forbiddenPaths",
+    "gateStatus",
+    "revision",
+    "visualBaselineRequired",
+    "evidenceRoot"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "workItemId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stack": {
+      "enum": [
+        "unity",
+        "cocos",
+        "phaser",
+        "threejs",
+        "flutter",
+        "expo",
+        "esp32",
+        "nodejs",
+        "roblox"
+      ]
+    },
+    "workItemType": {
+      "enum": [
+        "PROJECT",
+        "FOUNDATION",
+        "MODULE",
+        "SCENE",
+        "PAGE",
+        "DISPLAY_LAYER",
+        "INTEGRATION",
+        "RELEASE"
+      ]
+    },
+    "stageId": {
+      "enum": [
+        "requirements-scope",
+        "global-baseline",
+        "foundation-engineering",
+        "scene-production",
+        "global-integration-validation",
+        "release"
+      ]
+    },
+    "globalState": {
+      "enum": [
+        "INTAKE",
+        "BASELINE",
+        "PROPOSAL",
+        "REVIEW",
+        "IMPLEMENTING",
+        "VALIDATING",
+        "PASSED",
+        "INTEGRATING",
+        "RELEASE_APPROVAL_REQUIRED",
+        "RELEASING",
+        "COMPLETE",
+        "BLOCKED",
+        "RETURN"
+      ]
+    },
+    "objective": {
+      "type": "string",
+      "minLength": 1
+    },
+    "allowedPaths": {
+      "$ref": "#/$defs/paths"
+    },
+    "forbiddenPaths": {
+      "$ref": "#/$defs/paths"
+    },
+    "gateStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "F0",
+        "F1",
+        "F2",
+        "F3",
+        "F4"
+      ],
+      "properties": {
+        "F0": {
+          "$ref": "#/$defs/gate"
+        },
+        "F1": {
+          "$ref": "#/$defs/gate"
+        },
+        "F2": {
+          "$ref": "#/$defs/gate"
+        },
+        "F3": {
+          "$ref": "#/$defs/gate"
+        },
+        "F4": {
+          "$ref": "#/$defs/gate"
+        }
+      }
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "evidenceRoot": {
+      "type": "string",
+      "minLength": 1
+    },
+    "visualBaselineRequired": {
+      "type": "boolean"
+    },
+    "implementationPackageRef": {
+      "$ref": "#/$defs/refOrNull"
+    },
+    "evidenceRef": {
+      "$ref": "#/$defs/refOrNull"
+    },
+    "globalVisualBaselineRef": {
+      "$ref": "#/$defs/visualReviewRef"
+    },
+    "assetReviewRef": {
+      "$ref": "#/$defs/visualReviewRef"
+    },
+    "grillingRef": {
+      "$ref": "#/$defs/refOrNull"
+    },
+    "visual": {
+      "$ref": "#/$defs/visual"
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "actionId",
+        "effects"
+      ],
+      "properties": {
+        "actionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "local-write",
+              "local-delete",
+              "external-write",
+              "device",
+              "sign",
+              "upload",
+              "publish",
+              "payment",
+              "destructive"
+            ]
+          }
+        },
+        "approval": {
+          "type": "object",
+          "required": [
+            "workItemId",
+            "stack",
+            "stageId",
+            "actionId",
+            "effects",
+            "target",
+            "userMessageRef"
+          ],
+          "properties": {
+            "workItemId": {
+              "type": "string"
+            },
+            "stack": {
+              "enum": [
+                "unity",
+                "cocos",
+                "phaser",
+                "threejs",
+                "flutter",
+                "expo",
+                "esp32",
+                "nodejs",
+                "roblox"
+              ]
+            },
+            "stageId": {
+              "type": "string"
+            },
+            "actionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1
+            },
+            "userMessageRef": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "returnRecord": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "blockedRecord": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "returnState",
+        "resolvedAt"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "returnState": {
+          "type": "string"
+        },
+        "resolvedAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resolution": {
+          "type": "string"
+        }
+      }
+    },
+    "invalidatedRefs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "state"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "transitionHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "workflowMode": {
+      "enum": [
+        "standard",
+        "light"
+      ],
+      "default": "standard",
+      "description": "轻量模式减少编排步骤，保留实际工程门与证据。"
+    },
+    "releaseIntent": {
+      "enum": [
+        "prepare",
+        "publish"
+      ],
+      "description": "准备候选与实际发布使用不同完成结果，只有RELEASE可设置。"
+    },
+    "integrationPurpose": {
+      "enum": [
+        "feature",
+        "final"
+      ],
+      "description": "早期功能集成或正式对象组合后的最终回归。"
+    },
+    "integrationEvidenceRef": {
+      "$ref": "#/$defs/visualFileIdentity"
+    },
+    "integrationScopeRef": {
+      "$ref": "#/$defs/visualFileIdentity"
+    },
+    "productionScopeRef": {
+      "$ref": "#/$defs/visualFileIdentity"
+    },
+    "productionBatchId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "productionDependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "batchId",
+          "workItemRef"
+        ],
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "workItemRef": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "planningRef": {
+      "$ref": "#/$defs/refOrNull"
+    }
+  },
+  "$defs": {
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "gate": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "NOT_RUN"
+      ]
+    },
+    "refOrNull": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "path"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "visual": {
+      "type": "object",
+      "required": [
+        "objectId",
+        "stage",
+        "stageModel"
+      ],
+      "properties": {
+        "objectId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stage": {
+          "enum": [
+            "V0",
+            "V1",
+            "V2",
+            "V3",
+            "V4",
+            "V5"
+          ]
+        },
+        "stageModel": {
+          "const": "function-first-v1"
+        },
+        "functionBaselineRef": {
+          "$ref": "#/$defs/visualFileIdentity"
+        },
+        "modelBaselineRef": {
+          "$ref": "#/$defs/visualFileIdentity"
+        },
+        "sceneDesignRef": {
+          "$ref": "#/$defs/visualFileIdentity"
+        },
+        "domainEvidenceRef": {
+          "$ref": "#/$defs/visualReviewRef"
+        },
+        "functionDependencies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "workItemRef",
+              "caseId",
+              "evidenceRef"
+            ],
+            "properties": {
+              "workItemRef": {
+                "$ref": "#/$defs/refOrNull"
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidenceRef": {
+                "$ref": "#/$defs/visualFileIdentity"
+              }
+            }
+          }
+        },
+        "coverageRef": {
+          "$ref": "#/$defs/visualFileIdentity"
+        },
+        "integrationEvidenceRef": {
+          "$ref": "#/$defs/visualReviewRef"
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/visualTarget"
+          }
+        },
+        "hud": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scopeIds"],
+          "properties": {
+            "scopeIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+            "globalVisualBaselineRef": { "$ref": "#/$defs/visualFileIdentity" },
+            "targets": { "type": "array", "items": { "$ref": "#/$defs/visualTarget" } },
+            "coverageRef": { "$ref": "#/$defs/visualFileIdentity" },
+            "integrationEvidenceRef": { "$ref": "#/$defs/visualFileIdentity" }
+          }
+        },
+        "hostId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "layerType": {
+          "enum": [
+            "modal",
+            "popup",
+            "drawer",
+            "toast"
+          ]
+        },
+        "reviews": {
+          "type": "object",
+          "properties": {
+            "V2": {
+              "$ref": "#/$defs/visualReviewRef"
+            },
+            "V3Decomposition": {
+              "$ref": "#/$defs/visualReviewRef"
+            },
+            "V3Layout": {
+              "$ref": "#/$defs/visualReviewRef"
+            },
+            "V4": {
+              "$ref": "#/$defs/visualReviewRef"
+            },
+            "V5": {
+              "$ref": "#/$defs/visualReviewRef"
+            }
+          },
+          "additionalProperties": false
+        },
+        "reuse": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceWorkItemRef",
+            "impact",
+            "reason",
+            "inheritedReviews"
+          ],
+          "properties": {
+            "sourceWorkItemRef": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "impact": {
+              "enum": [
+                "implementation",
+                "layout",
+                "assets",
+                "target"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "inheritedReviews": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "V2",
+                  "V3Decomposition",
+                  "V3Layout"
+                ]
+              }
+            },
+            "targetIds": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "designRoute": {
+          "enum": [
+            "figma-app",
+            "world-2d",
+            "game-ui",
+            "world-3d"
+          ]
+        },
+        "designIntent": {
+          "enum": [
+            "implementation",
+            "proposal"
+          ]
+        },
+        "designSource": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": {"enum": ["imagegen", "figma-direct"]},
+            "userMessageRef": {"type": "string", "minLength": 1},
+            "scope": {"type": "string", "minLength": 1}
+          },
+          "allOf": [{"if": {"properties": {"kind": {"const": "figma-direct"}}, "required": ["kind"]}, "then": {"required": ["userMessageRef", "scope"]}}]
+        }
+      },
+      "additionalProperties": false
+    },
+    "visualTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targetId",
+        "candidateId",
+        "sceneId",
+        "stateId",
+        "viewport",
+        "scope",
+        "referenceTarget",
+        "domainEvidenceRef",
+        "reviews"
+      ],
+      "properties": {
+        "targetId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sceneId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "viewport": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "width",
+            "height"
+          ],
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "referenceTarget": {
+          "$ref": "#/$defs/visualFileIdentity"
+        },
+        "domainEvidenceRef": {
+          "$ref": "#/$defs/refOrNull"
+        },
+        "assetReviewRef": {
+          "$ref": "#/$defs/visualReviewRef"
+        },
+        "reviews": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "V2": {
+              "$ref": "#/$defs/visualReviewRef"
+            },
+            "V3Decomposition": {
+              "$ref": "#/$defs/visualReviewRef"
+            },
+            "V3Layout": {
+              "$ref": "#/$defs/visualReviewRef"
+            },
+            "V4": {
+              "$ref": "#/$defs/visualReviewRef"
+            },
+            "V5": {
+              "$ref": "#/$defs/visualReviewRef"
+            }
+          }
+        }
+      }
+    },
+    "visualReviewRef": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/visualFileIdentity"
+        }
+      ]
+    },
+    "visualFileIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "required": ["visual"], "properties": { "visual": { "required": ["designRoute"], "properties": { "designRoute": { "const": "world-2d" } } } } },
+      "else": { "properties": { "visual": { "not": { "required": ["sceneDesignRef"] } } } }
+    },
+    {
+      "if": { "required": ["visual"], "properties": { "visual": { "required": ["designRoute"], "properties": { "designRoute": { "enum": ["world-2d", "world-3d", "game-ui"] } } } } },
+      "then": { "properties": { "workItemType": { "const": "SCENE" }, "stack": { "enum": ["unity", "cocos", "phaser", "threejs", "roblox"] }, "visual": { "properties": { "designIntent": { "const": "implementation" } } } } }
+    },
+    {
+      "if": { "required": ["visual"], "properties": { "visual": { "required": ["designRoute"], "properties": { "designRoute": { "enum": ["world-2d", "game-ui"] } } } } },
+      "then": { "properties": { "assetReviewRef": { "type": "null" }, "visual": { "properties": { "domainEvidenceRef": { "type": "null" } } } } }
+    },
+    {
+      "if": { "required": ["visual"], "properties": { "visual": { "required": ["designRoute"], "properties": { "designRoute": { "const": "figma-app" } } } } },
+      "then": { "properties": { "workItemType": { "enum": ["PAGE", "DISPLAY_LAYER"] }, "stack": { "enum": ["flutter", "expo", "esp32"] } } }
+    },
+    {
+      "if": {
+        "required": ["visual"],
+        "properties": {
+          "visual": {
+            "required": ["designRoute"],
+            "properties": { "designRoute": { "const": "world-3d" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "workItemType": { "const": "SCENE" },
+          "stack": { "enum": ["unity", "cocos", "phaser", "threejs", "roblox"] },
+          "visual": {
+            "properties": {
+              "targets": { "maxItems": 0 },
+              "reviews": { "maxProperties": 0 },
+              "designIntent": { "const": "implementation" }
+            },
+            "not": {
+              "anyOf": [
+                { "required": ["coverageRef"] },
+                { "required": ["integrationEvidenceRef"] },
+                { "required": ["reuse"] }
+              ]
+            },
+            "if": { "required": ["stage"], "properties": { "stage": { "enum": ["V2", "V3", "V4", "V5"] } } },
+            "then": { "required": ["candidateId"] }
+          }
+        }
+      },
+      "else": { "properties": { "visual": { "not": { "anyOf": [{ "required": ["modelBaselineRef"] }, { "required": ["hud"] }] } } } }
+    },
+    {
+      "if": {
+        "anyOf": [
+          {
+            "required": [
+              "productionBatchId"
+            ]
+          },
+          {
+            "required": [
+              "productionDependencies"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "required": [
+          "productionScopeRef"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "productionScopeRef"
+        ]
+      },
+      "then": {
+        "properties": {
+          "workItemType": {
+            "enum": [
+              "MODULE",
+              "SCENE",
+              "PAGE",
+              "DISPLAY_LAYER",
+              "INTEGRATION"
+            ]
+          }
+        },
+        "if": {
+          "properties": {
+            "workItemType": {
+              "const": "INTEGRATION"
+            },
+            "integrationPurpose": {
+              "const": "final"
+            }
+          },
+          "required": [
+            "integrationPurpose"
+          ]
+        },
+        "then": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "productionBatchId"
+                ]
+              },
+              {
+                "required": [
+                  "productionDependencies"
+                ]
+              }
+            ]
+          }
+        },
+        "else": {
+          "required": [
+            "productionBatchId"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "visual"
+        ],
+        "properties": {
+          "visual": {
+            "required": [
+              "reuse"
+            ],
+            "properties": {
+              "reuse": {
+                "required": [
+                  "targetIds"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "workItemType": {
+            "const": "SCENE"
+          },
+          "visual": {
+            "properties": {
+              "reuse": {
+                "properties": {
+                  "impact": {
+                    "not": {
+                      "const": "target"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stack": {
+            "const": "nodejs"
+          }
+        },
+        "required": [
+          "stack"
+        ]
+      },
+      "then": {
+        "properties": {
+          "workItemType": {
+            "not": {
+              "enum": [
+                "SCENE",
+                "PAGE",
+                "DISPLAY_LAYER"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "workItemType": {
+            "const": "PAGE"
+          }
+        },
+        "required": [
+          "workItemType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stack": {
+            "enum": [
+              "flutter",
+              "expo",
+              "esp32"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "workItemType": {
+            "const": "SCENE"
+          }
+        },
+        "required": [
+          "workItemType"
+        ]
+      },
+      "then": {
+        "required": ["visual"],
+        "properties": {
+          "stack": {
+            "enum": [
+              "unity",
+              "cocos",
+              "phaser",
+              "threejs",
+              "roblox"
+            ]
+          },
+          "visual": {
+            "required": ["designRoute"],
+            "properties": { "designRoute": { "enum": ["world-2d", "world-3d", "game-ui"] } },
+            "if": { "properties": { "designRoute": { "enum": ["world-2d", "game-ui"] } }, "required": ["designRoute"] },
+            "then": {
+              "required": ["targets"],
+              "not": { "anyOf": [{ "required": ["candidateId"] }, { "required": ["reviews"] }] },
+              "if": { "properties": { "stage": { "enum": ["V3", "V4", "V5"] } }, "required": ["stage"] },
+              "then": { "properties": { "targets": { "minItems": 1 } } }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "visual"
+        ]
+      },
+      "then": {
+        "properties": {
+          "visualBaselineRequired": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "workItemType": {
+            "const": "INTEGRATION"
+          }
+        },
+        "required": [
+          "workItemType"
+        ]
+      },
+      "then": {
+        "required": [
+          "integrationPurpose"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "integrationPurpose"
+              ]
+            },
+            {
+              "required": [
+                "integrationEvidenceRef"
+              ]
+            },
+            {
+              "required": [
+                "integrationScopeRef"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "integrationPurpose": {
+            "const": "feature"
+          }
+        },
+        "required": [
+          "integrationPurpose"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stageId": {
+            "const": "foundation-engineering"
+          }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "integrationEvidenceRef"
+              ]
+            },
+            {
+              "required": [
+                "integrationScopeRef"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "integrationPurpose": {
+            "const": "final"
+          }
+        },
+        "required": [
+          "integrationPurpose"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stageId": {
+            "const": "global-integration-validation"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "workItemType": {
+            "const": "RELEASE"
+          }
+        },
+        "required": [
+          "workItemType"
+        ]
+      },
+      "then": {
+        "required": [
+          "releaseIntent"
+        ],
+        "properties": {
+          "stageId": {
+            "const": "release"
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "releaseIntent"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "workflowMode": {
+            "const": "light"
+          }
+        },
+        "required": [
+          "workflowMode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "workItemType": {
+            "enum": [
+              "FOUNDATION",
+              "MODULE"
+            ]
+          },
+          "visualBaselineRequired": {
+            "const": false
+          }
+        },
+        "not": {
+          "required": [
+            "visual"
+          ]
+        }
+      }
+    }
+  ]
+}

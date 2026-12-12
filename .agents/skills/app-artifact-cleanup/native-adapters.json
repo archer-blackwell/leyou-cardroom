@@ -1,0 +1,118 @@
+{
+  "capability": "app-artifact-cleanup",
+  "adapters": {
+    "roblox": [
+      {
+        "sourceSkill": "roblox-artifact-cleanup",
+        "path": "../app-stack-roblox/references/native-contracts.md",
+        "section": "mode-roblox-artifact-cleanup",
+        "mode": "roblox-artifact-cleanup",
+        "when": "当前项目实际使用 Roblox Studio，执行该能力的原生实施与验证时。"
+      }
+    ],
+    "cocos": [
+      {
+        "sourceSkill": "cocos-game-artifact-cleanup",
+        "path": "../app-stack-cocos/references/native-contracts.md",
+        "section": "mode-cocos-game-artifact-cleanup",
+        "mode": "cocos-game-artifact-cleanup",
+        "when": "仅当项目技术栈为 Cocos Creator，且任务属于“项目整理与产物清理”时使用此原生专项能力。"
+      }
+    ],
+    "phaser": [
+      {
+        "sourceSkill": "phaser4-game-artifact-cleanup",
+        "path": "../app-stack-phaser/references/native-contracts.md",
+        "section": "mode-phaser4-game-artifact-cleanup",
+        "mode": "phaser4-game-artifact-cleanup",
+        "when": "仅当项目技术栈为 Phaser，且任务属于“项目整理与产物清理”时使用此原生专项能力。"
+      }
+    ],
+    "threejs": [
+      {
+        "sourceSkill": "threejs-game-artifact-cleanup",
+        "path": "../app-stack-threejs/references/native-contracts.md",
+        "section": "mode-threejs-game-artifact-cleanup",
+        "mode": "threejs-game-artifact-cleanup",
+        "when": "仅当项目技术栈为 Three.js，且任务属于“项目整理与产物清理”时使用此原生专项能力。"
+      }
+    ],
+    "unity": [
+      {
+        "sourceSkill": "unity-artifact-cleanup",
+        "path": "../app-stack-unity/references/native-contracts.md",
+        "section": "mode-unity-artifact-cleanup",
+        "mode": "Unity 项目整理与清理",
+        "when": "整理 Unity 项目目录、移动或重命名资源、判定并清理中间产物时使用；遵循公共流程及 Unity 资源身份、导入器和序列化引用规则。",
+        "authored": true
+      }
+    ],
+    "flutter": [
+      {
+        "sourceSkill": "flutter-artifact-cleanup",
+        "path": "../app-stack-flutter/references/native-contracts.md",
+        "section": "mode-flutter-artifact-cleanup",
+        "mode": "Flutter 项目整理与清理",
+        "when": "整理 Flutter 项目目录、移动或重命名资源、判定并清理中间产物时使用；遵循公共流程及 Dart 导入、pubspec、生成代码和资源清单规则。",
+        "authored": true
+      }
+    ],
+    "esp32": [
+      {
+        "sourceSkill": "esp32-artifact-cleanup",
+        "path": "../app-stack-esp32/references/native-contracts.md",
+        "section": "mode-esp32-artifact-cleanup",
+        "mode": "esp32-artifact-cleanup",
+        "when": "当前项目为 ESP32 自带屏幕 GUI，执行本能力的设备端实施与验证时。"
+      }
+    ],
+    "nodejs": [
+      {
+        "sourceSkill": "nodejs-artifact-cleanup",
+        "path": "../app-stack-nodejs/references/native-contracts.md",
+        "section": "mode-nodejs-artifact-cleanup",
+        "mode": "nodejs-artifact-cleanup",
+        "when": "当前模块实际运行在Node.js服务器、后台任务或消息消费者，执行本能力的服务端开发与验证时。"
+      }
+    ],
+    "expo": [
+      {
+        "sourceSkill": "expo-artifact-cleanup",
+        "path": "../app-stack-expo/references/native-contracts.md",
+        "section": "mode-expo-artifact-cleanup",
+        "mode": "expo-artifact-cleanup",
+        "when": "当前项目为 Expo / React Native，执行本能力的应用端实施与验证时。"
+      }
+    ]
+  },
+  "sharedWorkflows": [
+    {
+      "id": "artifact-cleanup",
+      "path": "../app-domain-toolkit/references/artifact-cleanup.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ]
+    },
+    {
+      "id": "artifact-cleanup-execution",
+      "path": "../app-domain-toolkit/references/artifact-cleanup-execution.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ]
+    },
+    {
+      "id": "git-minimal-submission",
+      "path": "../app-domain-toolkit/references/git-minimal-submission.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "capability": "app-ui-layout",
+  "adapters": {
+    "roblox": [
+      {
+        "sourceSkill": "roblox-game-ui-layout",
+        "path": "../app-stack-roblox/references/native-contracts.md",
+        "section": "mode-roblox-game-ui-layout",
+        "mode": "roblox-game-ui-layout",
+        "when": "当前项目实际使用 Roblox Studio，执行该能力的原生实施与验证时。"
+      }
+    ],
+    "cocos": [
+      {
+        "sourceSkill": "cocos-game-ui-layout",
+        "path": "../app-stack-cocos/references/native-contracts.md",
+        "section": "mode-cocos-game-ui-layout",
+        "mode": "cocos-game-ui-layout",
+        "when": "仅当项目技术栈为 Cocos Creator，且任务属于“界面布局与自适应”时使用此原生专项能力。"
+      }
+    ],
+    "phaser": [
+      {
+        "sourceSkill": "phaser4-game-ui-layout",
+        "path": "../app-stack-phaser/references/native-contracts.md",
+        "section": "mode-phaser4-game-ui-layout",
+        "mode": "phaser4-game-ui-layout",
+        "when": "仅当项目技术栈为 Phaser，且任务属于“界面布局与自适应”时使用此原生专项能力。"
+      }
+    ],
+    "threejs": [
+      {
+        "sourceSkill": "threejs-game-ui-layout",
+        "path": "../app-stack-threejs/references/native-contracts.md",
+        "section": "mode-threejs-game-ui-layout",
+        "mode": "threejs-game-ui-layout",
+        "when": "仅当项目技术栈为 Three.js，且任务属于“界面布局与自适应”时使用此原生专项能力。"
+      }
+    ],
+    "flutter": [
+      {
+        "sourceSkill": "adaptive-layout-implementation",
+        "path": "../app-stack-flutter/references/native-contracts.md",
+        "section": "mode-adaptive-layout-implementation",
+        "mode": "adaptive-layout-implementation",
+        "when": "仅当项目技术栈为 Flutter，且任务属于“界面布局与自适应”时使用此原生专项能力。"
+      }
+    ],
+    "unity": [
+      {
+        "sourceSkill": "unity-game-visual-assets",
+        "path": "../app-stack-unity/references/native-contracts.md",
+        "section": "mode-unity-game-visual-assets",
+        "mode": "Unity UI 结构与布局接入",
+        "when": "需要 Unity Canvas、Prefab、UXML、UI Toolkit/uGUI 的结构、锚点、安全区、布局和正式界面接入时读取，并按原生规范调用 unity:ui 路由。",
+        "reused": true
+      }
+    ],
+    "esp32": [
+      {
+        "sourceSkill": "esp32-ui-layout",
+        "path": "../app-stack-esp32/references/native-contracts.md",
+        "section": "mode-esp32-ui-layout",
+        "mode": "esp32-ui-layout",
+        "when": "当前项目为 ESP32 自带屏幕 GUI，执行本能力的设备端实施与验证时。"
+      }
+    ],
+    "expo": [
+      {
+        "sourceSkill": "expo-ui-layout",
+        "path": "../app-stack-expo/references/native-contracts.md",
+        "section": "mode-expo-ui-layout",
+        "mode": "expo-ui-layout",
+        "when": "当前项目为 Expo / React Native，执行本能力的应用端实施与验证时。"
+      }
+    ]
+  },
+  "sharedWorkflows": [
+    {
+      "id": "ui-interaction",
+      "path": "../app-domain-toolkit/references/ui-interaction.md",
+      "stacks": [
+        "unity",
+        "cocos",
+        "phaser",
+        "threejs",
+        "flutter"
+      ]
+    },
+    {
+      "id": "editor-display-authoring",
+      "path": "../app-domain-toolkit/references/editor-display-authoring.md",
+      "stacks": [
+        "unity",
+        "cocos",
+        "roblox"
+      ]
+    },
+    {
+      "id": "ui-copy-principles",
+      "path": "../app-domain-toolkit/references/ui-copy-principles.md",
+      "stacks": [
+        "unity",
+        "cocos",
+        "phaser",
+        "threejs",
+        "flutter",
+        "esp32",
+        "expo",
+        "roblox"
+      ]
+    },
+    {
+      "id": "ui-layout",
+      "path": "../app-domain-toolkit/references/ui-layout.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ]
+    },
+    {
+      "id": "ui-game-copy",
+      "path": "../app-domain-toolkit/references/ui-game-copy.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs",
+        "unity"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "responsive-visual-validation",
+      "path": "../app-domain-toolkit/references/responsive-visual-validation.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-ui-layout-contract",
+      "path": "../app-domain-toolkit/references/reference-ui-layout-contract.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-ui-layout-review-artifacts",
+      "path": "../app-domain-toolkit/references/reference-ui-layout-review-artifacts.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-ui-layout-hierarchy",
+      "path": "../app-domain-toolkit/references/reference-ui-layout-hierarchy.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-ui-evidence-matrix",
+      "path": "../app-domain-toolkit/references/reference-ui-evidence-matrix.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-ui-workflow-gates",
+      "path": "../app-domain-toolkit/references/reference-ui-workflow-gates.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-ui-layout-calibration",
+      "path": "../app-domain-toolkit/references/reference-ui-layout-calibration.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-ui-functional-semantic-grouping",
+      "path": "../app-domain-toolkit/references/reference-ui-functional-semantic-grouping.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    },
+    {
+      "id": "reference-domain-display-ownership",
+      "path": "../app-domain-toolkit/references/reference-domain-display-ownership.md",
+      "stacks": [
+        "cocos",
+        "phaser",
+        "threejs"
+      ],
+      "onDemand": true
+    }
+  ]
+}

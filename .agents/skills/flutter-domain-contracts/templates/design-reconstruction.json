@@ -1,0 +1,314 @@
+{
+  "schemaVersion": "1.0",
+  "workItemId": "replace-work-item",
+  "objectId": "replace-page",
+  "candidateId": "replace-confirmed-candidate",
+  "referenceTarget": {
+    "path": "design/confirmed.png",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "conditions": [
+    {
+      "id": "default-phone",
+      "stateId": "default",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "language": "zh-CN",
+      "textScale": 1,
+      "adaptation": {
+        "platform": "android",
+        "orientation": "portrait",
+        "safeArea": {
+          "top": 24,
+          "right": 0,
+          "bottom": 24,
+          "left": 0
+        },
+        "keyboard": "hidden"
+      }
+    }
+  ],
+  "elements": [
+    {
+      "id": "heading",
+      "label": "请替换为源图实际元素并穷尽当前设计",
+      "targetRef": {
+        "path": "design/confirmed.png",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "region": {
+        "x": 16,
+        "y": 32,
+        "width": 240,
+        "height": 48,
+        "unit": "px"
+      },
+      "conditionIds": [
+        "default-phone"
+      ],
+      "parentId": null,
+      "layoutReference": "viewport",
+      "implementationId": "native-heading"
+    }
+  ],
+  "implementations": [
+    {
+      "id": "native-heading",
+      "kind": "native",
+      "designItemIds": [
+        "heading"
+      ],
+      "consumers": [
+        {
+          "id": "heading-widget",
+          "sourcePath": "lib/features/home/heading.dart",
+          "symbol": "Heading"
+        }
+      ],
+      "designReason": "示例标题需保留可访问文本；请按源图逐项判断，不能直接声明全部原生",
+      "requirements": {
+        "structure": {
+          "value": {
+            "widget": "Text",
+            "layout": "column",
+            "children": []
+          },
+          "basis": "estimated",
+          "reason": "示例，须从已确认源图推导真实结构"
+        },
+        "size": {
+          "value": {
+            "width": 240,
+            "height": 48
+          },
+          "basis": "estimated",
+          "reason": "示例；从当前冻结节点重新提取源值及单位"
+        },
+        "spacing": {
+          "value": {
+            "top": 8,
+            "right": 8,
+            "bottom": 8,
+            "left": 8
+          },
+          "basis": "estimated",
+          "reason": "示例；从当前冻结节点重新提取源值及单位"
+        },
+        "typography": {
+          "value": {
+            "family": "Noto Sans",
+            "weight": 500,
+            "size": {
+              "value": 18,
+              "unit": "logical-px"
+            },
+            "lineHeight": {
+              "sourceUnit": "PERCENT",
+              "sourceValue": 140,
+              "flutterHeight": 1.4
+            },
+            "letterSpacing": {
+              "sourceUnit": "PIXELS",
+              "sourceValue": 0,
+              "value": 0,
+              "unit": "logical-px"
+            }
+          },
+          "basis": "estimated",
+          "reason": "示例；从当前冻结节点重新提取源值及单位"
+        },
+        "color": {
+          "value": {
+            "background": "#ffffff",
+            "foreground": "#222222"
+          },
+          "basis": "estimated",
+          "reason": "示例；从当前冻结节点重新提取源值及单位"
+        },
+        "border": {
+          "value": {
+            "width": 0,
+            "color": "#00000000"
+          },
+          "basis": "estimated",
+          "reason": "示例；从当前冻结节点重新提取源值及单位"
+        },
+        "shape": {
+          "value": {
+            "kind": "rectangle",
+            "corners": {
+              "topLeft": 0,
+              "topRight": 0,
+              "bottomRight": 0,
+              "bottomLeft": 0,
+              "unit": "logical-px"
+            },
+            "flutter": {
+              "constructor": "BorderRadius.only",
+              "topLeft": 0,
+              "topRight": 0,
+              "bottomRight": 0,
+              "bottomLeft": 0
+            }
+          },
+          "basis": "estimated",
+          "reason": "示例；从当前冻结节点重新提取源值及单位"
+        },
+        "states": {
+          "value": {
+            "ids": [
+              "default"
+            ],
+            "rules": {
+              "default": "显示实际标题"
+            }
+          },
+          "basis": "estimated",
+          "reason": "示例，须覆盖实际状态及变化"
+        },
+        "appearance": {
+          "value": {
+            "raw": {
+              "nodeType": "TEXT",
+              "properties": {
+                "insets": {
+                  "top": 8,
+                  "right": 8,
+                  "bottom": 8,
+                  "left": 8
+                },
+                "colors": {
+                  "background": "#ffffff",
+                  "foreground": "#222222"
+                },
+                "border": {
+                  "width": 0,
+                  "color": "#00000000"
+                },
+                "shape": {
+                  "kind": "rectangle",
+                  "radius": 0
+                }
+              },
+              "font": {
+                "family": "Noto Sans",
+                "platformFamily": "Noto Sans",
+                "available": true,
+                "size": 18,
+                "weight": 500,
+                "lineHeight": {
+                  "unit": "PERCENT",
+                  "value": 140
+                },
+                "letterSpacing": {
+                  "unit": "PIXELS",
+                  "value": 0
+                }
+              },
+              "fills": null,
+              "imageFills": [],
+              "opacity": null,
+              "strokes": null,
+              "strokeWeight": null,
+              "cornerRadius": null,
+              "rectangleCornerRadii": null,
+              "cornerRadii": null,
+              "other": {},
+              "textVisual": {
+                "properties": {
+                  "insets": {
+                    "top": 8,
+                    "right": 8,
+                    "bottom": 8,
+                    "left": 8
+                  },
+                  "colors": {
+                    "background": "#ffffff",
+                    "foreground": "#222222"
+                  },
+                  "border": {
+                    "width": 0,
+                    "color": "#00000000"
+                  },
+                  "shape": {
+                    "kind": "rectangle",
+                    "radius": 0
+                  }
+                },
+                "fills": null,
+                "imageFills": [],
+                "opacity": null,
+                "strokes": null,
+                "strokeWeight": null,
+                "other": {}
+              }
+            },
+            "normalized": {
+              "shape": {
+                "kind": "rectangle",
+                "corners": {
+                  "topLeft": 0,
+                  "topRight": 0,
+                  "bottomRight": 0,
+                  "bottomLeft": 0,
+                  "unit": "logical-px"
+                },
+                "flutter": {
+                  "constructor": "BorderRadius.only",
+                  "topLeft": 0,
+                  "topRight": 0,
+                  "bottomRight": 0,
+                  "bottomLeft": 0
+                }
+              },
+              "typography": {
+                "family": "Noto Sans",
+                "weight": 500,
+                "size": {
+                  "value": 18,
+                  "unit": "logical-px"
+                },
+                "lineHeight": {
+                  "sourceUnit": "PERCENT",
+                  "sourceValue": 140,
+                  "flutterHeight": 1.4
+                },
+                "letterSpacing": {
+                  "sourceUnit": "PIXELS",
+                  "sourceValue": 0,
+                  "value": 0,
+                  "unit": "logical-px"
+                }
+              },
+              "textFill": null,
+              "textOpacity": {
+                "value": 1,
+                "unit": "ratio"
+              },
+              "fill": null,
+              "opacity": {
+                "value": 1,
+                "unit": "ratio"
+              },
+              "imageFills": [],
+              "border": {
+                "value": {
+                  "width": 0,
+                  "color": "#00000000"
+                },
+                "width": {
+                  "value": 0,
+                  "unit": "logical-px"
+                }
+              }
+            }
+          },
+          "basis": "estimated",
+          "reason": "示例；从当前冻结节点重新提取源值及单位"
+        }
+      }
+    }
+  ]
+}

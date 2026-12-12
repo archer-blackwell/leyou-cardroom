@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小游戏截图预览</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; gap: 24px; padding: 20px; box-sizing: border-box; background: #2a2833; font: 13px -apple-system, "PingFang SC", sans-serif; color: #ddd; }
+  .phone { position: relative; flex-shrink: 0; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  canvas { display: block; touch-action: none; }
+  .capsule { position: absolute; display: flex; align-items: center; justify-content: space-around; border: 1px solid rgba(0,0,0,.12); border-radius: 16px; background: rgba(255,255,255,.7); color: #111; font-size: 15px; pointer-events: none; }
+  .keyboard { position: absolute; left: 0; right: 0; bottom: 0; display: none; padding: 8px; background: #d1d3d9; }
+  .keyboard input { width: 100%; box-sizing: border-box; padding: 10px; font-size: 16px; border: 0; border-radius: 6px; }
+  .side { max-width: 300px; line-height: 1.7; }
+  .side code { color: #caff58; }
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="capsule" id="moreGames" style="display:none">更多游戏</div>
+  <div class="capsule" id="capsule">··· ◉</div>
+  <div class="keyboard" id="keyboard"><input id="keyboardInput" placeholder="模拟 wx.showKeyboard 输入框"></div>
+</div>
+<div class="side">
+  <p><b>小游戏截图预览</b>（ql-wechat-game-launch-kit）<br>用模拟的 <code>wx</code> 运行项目的 <code>game.js</code>，只用于截图和检查画面。</p>
+  <p>参数：<code>w</code> <code>h</code> <code>sb</code>（状态栏）<code>safe</code>（底部安全区）<code>dpr</code> <code>more=0</code>（隐藏「更多游戏」）<code>clock=manual</code>（虚拟时钟）</p>
+  <p>控制台：<code>__tap(x,y)</code> <code>__swipe(x1,y1,x2,y2)</code> <code>__hold(x,y,ms)</code> <code>__type(text)</code> <code>__advance(ms)</code> <code>__snap(name, dir)</code> <code>__hide()</code> <code>__show()</code></p>
+</div>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const W = Number(params.get("w") || 414);
+  const H = Number(params.get("h") || 896);
+  const statusBar = Number(params.get("sb") || 44);
+  const safeBottom = Number(params.get("safe") || 34);
+  const dpr = Number(params.get("dpr") || 2);
+  const entry = params.get("entry") || "/game.js";
+  const phone = document.getElementById("phone");
+  phone.style.width = `${W}px`;
+  phone.style.height = `${H}px`;
+  const menu = { width: 87, height: 32, top: statusBar + 4, right: W - 7 };
+  menu.left = menu.right - menu.width;
+  menu.bottom = menu.top + menu.height;
+  Object.assign(document.getElementById("capsule").style, { left: `${menu.left}px`, top: `${menu.top}px`, width: `${menu.width}px`, height: `${menu.height}px` });
+  // Real mini-game AppIDs may show WeChat's 「更多游戏」 button left of the capsule; keep game UI clear of it.
+  if (params.get("more") !== "0") Object.assign(document.getElementById("moreGames").style, { display: "flex", left: `${menu.left - 99}px`, top: `${menu.top}px`, width: "90px", height: `${menu.height}px`, background: "rgba(27,23,40,.85)", color: "#fff", fontSize: "12px" });
+
+  // clock=manual replaces time and timers with a virtual clock driven by __advance(ms), so screenshots are
+  // reproducible and the game keeps running while the preview pane is hidden or throttled.
+  const manual = params.get("clock") === "manual";
+  let virtualNow = Date.now();
+  let timerId = 1;
+  const timers = new Map();
+  let frames = [];
+  if (manual) {
+    const realPerfStart = performance.now();
+    const start = virtualNow;
+    Date.now = () => virtualNow;
+    performance.now = () => realPerfStart + (virtualNow - start);
+    window.requestAnimationFrame = (cb) => { frames.push(cb); return frames.length; };
+    window.cancelAnimationFrame = () => {};
+    window.setTimeout = (fn, ms, ...args) => { const id = timerId++; timers.set(id, { at: virtualNow + (ms || 0), fn, args }); return id; };
+    window.clearTimeout = (id) => timers.delete(id);
+    window.setInterval = (fn, ms, ...args) => { const id = timerId++; timers.set(id, { at: virtualNow + (ms || 0), fn, args, every: Math.max(1, ms || 1) }); return id; };
+    window.clearInterval = (id) => timers.delete(id);
+  }
+  window.__advance = (ms, step = 16) => {
+    if (!manual) throw new Error("__advance needs ?clock=manual");
+    const end = virtualNow + ms;
+    while (virtualNow < end) {
+      virtualNow = Math.min(end, virtualNow + step);
+      for (const [id, timer] of [...timers].sort((a, b) => a[1].at - b[1].at)) {
+        if (timer.at > virtualNow) continue;
+        if (timer.every) timer.at += timer.every; else timers.delete(id);
+        timer.fn(...timer.args);
+      }
+      const due = frames;
+      frames = [];
+      due.forEach((cb) => cb(performance.now()));
+    }
+  };
+  const pause = (ms) => (manual ? Promise.resolve(window.__advance(ms)) : new Promise((r) => setTimeout(r, ms)));
+
+  const handlers = {};
+  const on = (name) => (fn) => { (handlers[name] = handlers[name] || []).push(fn); };
+  const off = (name) => (fn) => { handlers[name] = (handlers[name] || []).filter((h) => h !== fn); };
+  const emit = (name, payload) => (handlers[name] || []).forEach((fn) => fn(payload));
+  window.__emit = emit;
+  window.__shares = [];
+  window.__toasts = [];
+  let screenCanvas = null;
+  const keyboard = document.getElementById("keyboard");
+  const keyboardInput = document.getElementById("keyboardInput");
+  keyboardInput.addEventListener("input", () => emit("keyboardInput", { value: keyboardInput.value }));
+  keyboardInput.addEventListener("keydown", (event) => { if (event.key === "Enter") emit("keyboardConfirm", { value: keyboardInput.value }); });
+  const callback = (options, result, ok = true) => {
+    if (!options) return;
+    if (ok && options.success) options.success(result);
+    if (!ok && options.fail) options.fail(result);
+    if (options.complete) options.complete(result);
+  };
+  const windowInfo = () => ({ windowWidth: W, windowHeight: H, screenWidth: W, screenHeight: H, pixelRatio: dpr, statusBarHeight: statusBar,
+    safeArea: { top: statusBar, bottom: H - safeBottom, left: 0, right: W, width: W, height: H - statusBar - safeBottom } });
+  const storageKey = (key) => `minigame:${key}`;
+
+  const shim = {
+    createCanvas() {
+      const canvas = document.createElement("canvas");
+      if (!screenCanvas) {
+        screenCanvas = canvas;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        canvas.style.width = `${W}px`;
+        canvas.style.height = `${H}px`;
+        phone.insertBefore(canvas, phone.firstChild);
+      }
+      return canvas;
+    },
+    createImage: () => new Image(),
+    loadFont: () => "sans-serif",
+    getSystemInfoSync: () => Object.assign(windowInfo(), { platform: "devtools", system: "iOS 17", brand: "preview", model: "preview", SDKVersion: "3.6.0", language: "zh_CN" }),
+    getSystemInfo(options) { callback(options, shim.getSystemInfoSync()); },
+    getWindowInfo: windowInfo,
+    getDeviceInfo: () => ({ platform: "devtools", system: "iOS 17", brand: "preview", model: "preview", pixelRatio: dpr }),
+    getAppBaseInfo: () => ({ SDKVersion: "3.6.0", language: "zh_CN", theme: "light" }),
+    getMenuButtonBoundingClientRect: () => Object.assign({}, menu),
+    getLaunchOptionsSync: () => ({ scene: 1001, query: {} }),
+    getEnterOptionsSync: () => ({ scene: 1001, query: {} }),
+    onTouchStart: on("touchstart"), onTouchMove: on("touchmove"), onTouchEnd: on("touchend"), onTouchCancel: on("touchcancel"),
+    offTouchStart: off("touchstart"), offTouchMove: off("touchmove"), offTouchEnd: off("touchend"), offTouchCancel: off("touchcancel"),
+    onShow: on("show"), onHide: on("hide"), offShow: off("show"), offHide: off("hide"),
+    onKeyboardInput: on("keyboardInput"), onKeyboardConfirm: on("keyboardConfirm"), onKeyboardComplete: on("keyboardComplete"),
+    offKeyboardInput: off("keyboardInput"), offKeyboardConfirm: off("keyboardConfirm"), offKeyboardComplete: off("keyboardComplete"),
+    showKeyboard({ defaultValue, maxLength } = {}) { keyboard.style.display = "block"; keyboardInput.maxLength = maxLength || 1000; keyboardInput.value = defaultValue || ""; },
+    updateKeyboard({ value }) { keyboardInput.value = value; },
+    hideKeyboard() { keyboard.style.display = "none"; },
+    showModal(options) { setTimeout(() => callback(options, { confirm: true, cancel: false }), 0); },
+    showToast(options) { window.__toasts.push(options && options.title); callback(options, {}); },
+    showLoading(options) { callback(options, {}); }, hideLoading(options) { callback(options, {}); },
+    showShareMenu(options) { callback(options, {}); }, updateShareMenu(options) { callback(options, {}); },
+    onShareAppMessage: on("share"), onShareTimeline: on("shareTimeline"),
+    shareAppMessage(options) { window.__shares.push(options); },
+    vibrateShort(options) { callback(options, {}); }, vibrateLong(options) { callback(options, {}); },
+    getStorageSync: (key) => { const v = localStorage.getItem(storageKey(key)); return v === null ? "" : JSON.parse(v); },
+    setStorageSync: (key, value) => localStorage.setItem(storageKey(key), JSON.stringify(value)),
+    removeStorageSync: (key) => localStorage.removeItem(storageKey(key)),
+    getStorage(options) { const data = shim.getStorageSync(options.key); callback(options, { data }, data !== ""); },
+    setStorage(options) { shim.setStorageSync(options.key, options.data); callback(options, {}); },
+    request(options) { callback(options, { errMsg: "request:fail preview has no network" }, false); },
+    createInnerAudioContext() {
+      const audio = new Audio();
+      return { set src(value) { audio.src = value.startsWith("/") || value.startsWith("http") ? value : `/${value}`; }, get src() { return audio.src; },
+        set volume(value) { audio.volume = value; }, set loop(value) { audio.loop = value; }, autoplay: false, obeyMuteSwitch: true,
+        onError() {}, onEnded() {}, onCanplay() {}, offError() {}, offEnded() {}, play() { audio.play().catch(() => {}); }, pause() { audio.pause(); },
+        stop() { audio.pause(); audio.currentTime = 0; }, seek(t) { audio.currentTime = t; }, destroy() { audio.src = ""; } };
+    },
+    getPerformance: () => performance,
+    getUpdateManager: () => ({ onCheckForUpdate() {}, onUpdateReady() {}, onUpdateFailed() {}, applyUpdate() {} }),
+  };
+  // Unknown wx APIs become logged no-ops so a game can still reach the screens worth capturing.
+  window.wx = new Proxy(shim, {
+    get(target, name) {
+      if (name in target) return target[name];
+      if (typeof name !== "string") return undefined;
+      return function stub(options) {
+        console.warn(`[harness] wx.${name} is stubbed`);
+        if (/^(on|off)[A-Z]/.test(name)) return undefined;
+        if (options && typeof options === "object") callback(options, { errMsg: `${name}:ok` });
+        return { show() { return Promise.resolve(); }, hide() {}, load() { return Promise.resolve(); }, destroy() {}, onLoad() {}, onError() {}, onClose() {}, offLoad() {}, offError() {}, offClose() {} };
+      };
+    },
+  });
+  window.GameGlobal = window;
+
+  const touch = (x, y, id = 0) => ({ identifier: id, clientX: x, clientY: y, pageX: x, pageY: y });
+  const start = (x, y, id) => { const t = touch(x, y, id); emit("touchstart", { touches: [t], changedTouches: [t], timeStamp: Date.now() }); };
+  const move = (x, y, id) => { const t = touch(x, y, id); emit("touchmove", { touches: [t], changedTouches: [t], timeStamp: Date.now() }); };
+  const end = (x, y, id) => { const t = touch(x, y, id); emit("touchend", { touches: [], changedTouches: [t], timeStamp: Date.now() }); };
+  let nextTouch = 1;
+  window.__tap = async (x, y, ms = 40) => { const id = nextTouch++; start(x, y, id); await pause(ms); end(x, y, id); };
+  window.__hold = async (x, y, ms) => { const id = nextTouch++; start(x, y, id); await pause(ms); end(x, y, id); };
+  window.__swipe = async (x1, y1, x2, y2, ms = 200, steps = 8) => {
+    const id = nextTouch++;
+    start(x1, y1, id);
+    for (let i = 1; i <= steps; i++) { await pause(ms / steps); move(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps, id); }
+    end(x2, y2, id);
+  };
+  window.__type = (text) => { keyboardInput.value = text; emit("keyboardInput", { value: text }); emit("keyboardConfirm", { value: text }); keyboard.style.display = "none"; emit("keyboardComplete", { value: text }); };
+  window.__hide = () => emit("hide", {});
+  window.__show = () => emit("show", {});
+  window.__pause = pause;
+
+  // Mouse/touch on the canvas become wx touch events, so the preview can also be played by hand.
+  let pointerDown = false;
+  const local = (event) => { const rect = screenCanvas.getBoundingClientRect(); return [event.clientX - rect.left, event.clientY - rect.top]; };
+  document.addEventListener("pointerdown", (event) => { if (event.target !== screenCanvas || !event.isPrimary) return; pointerDown = true; start(...local(event), 0); });
+  document.addEventListener("pointermove", (event) => { if (pointerDown) move(...local(event), 0); });
+  document.addEventListener("pointerup", (event) => { if (!pointerDown) return; pointerDown = false; end(...local(event), 0); });
+
+  // Screenshot = game canvas + WeChat capsule, saved through preview_server.py into the kit folder.
+  window.__snap = async (name, dir = "") => {
+    if (!screenCanvas) throw new Error("game has not created its canvas yet");
+    const c = document.createElement("canvas");
+    c.width = screenCanvas.width;
+    c.height = screenCanvas.height;
+    const x = c.getContext("2d");
+    x.drawImage(screenCanvas, 0, 0);
+    const k = c.width / W;
+    x.scale(k, k);
+    const m = menu, h = m.bottom - m.top, w = m.right - m.left;
+    x.beginPath(); x.roundRect(m.left, m.top, w, h, h / 2); x.fillStyle = "rgba(255,255,255,.72)"; x.fill();
+    x.lineWidth = 0.6; x.strokeStyle = "rgba(0,0,0,.14)"; x.stroke();
+    x.beginPath(); x.moveTo(m.left + w / 2, m.top + 8); x.lineTo(m.left + w / 2, m.bottom - 8); x.stroke();
+    x.fillStyle = "#111";
+    [-8, 0, 8].forEach((d) => { x.beginPath(); x.arc(m.left + w / 4 + d, m.top + h / 2, 2.3, 0, 7); x.fill(); });
+    x.beginPath(); x.arc(m.left + w * 3 / 4, m.top + h / 2, 8, 0, 7); x.lineWidth = 1.8; x.strokeStyle = "#111"; x.stroke();
+    x.beginPath(); x.arc(m.left + w * 3 / 4, m.top + h / 2, 2.6, 0, 7); x.fill();
+    const query = new URLSearchParams({ name, dir });
+    const response = await fetch(`/__kit__/save?${query}`, { method: "POST", body: c.toDataURL("image/png") });
+    return response.text();
+  };
+
+  // Tiny synchronous CommonJS loader, enough for game.js + require() of relative modules.
+  const cache = {};
+  function resolve(from, request) {
+    const base = request.startsWith("/") ? [""] : from.split("/").slice(0, -1);
+    request.split("/").forEach((part) => { if (part === "..") base.pop(); else if (part && part !== ".") base.push(part); });
+    const file = base.join("/");
+    return file.endsWith(".js") ? file : `${file}.js`;
+  }
+  function load(file) {
+    if (cache[file]) return cache[file].exports;
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", file, false);
+    xhr.send();
+    if (xhr.status !== 200) throw new Error(`Cannot load ${file}`);
+    const module = { exports: {} };
+    cache[file] = module;
+    new Function("require", "module", "exports", `${xhr.responseText}\n//# sourceURL=${file}`)((request) => load(resolve(file, request)), module, module.exports);
+    return module.exports;
+  }
+  window.__require = (file) => load(file);
+  window.__entry = load(entry);
+})();
+</script>
+</body>
+</html>

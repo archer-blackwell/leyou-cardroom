@@ -1,0 +1,398 @@
+{
+  "sheets": [
+    {
+      "file": "carvers.png",
+      "width": 1000,
+      "height": 400,
+      "frames": {
+        "carver-agate": [
+          2,
+          2,
+          196,
+          196
+        ],
+        "carver-inkjade": [
+          202,
+          2,
+          196,
+          196
+        ],
+        "carver-obsidian": [
+          402,
+          2,
+          196,
+          196
+        ],
+        "carver-whitejade": [
+          602,
+          2,
+          196,
+          196
+        ],
+        "carver-amber": [
+          802,
+          2,
+          196,
+          196
+        ],
+        "carver-peacock": [
+          2,
+          202,
+          196,
+          196
+        ],
+        "carver-agate-satin": [
+          202,
+          202,
+          196,
+          196
+        ],
+        "carver-inkjade-satin": [
+          402,
+          202,
+          196,
+          196
+        ],
+        "carver-amethyst": [
+          602,
+          202,
+          196,
+          196
+        ],
+        "carver-aqua": [
+          802,
+          202,
+          196,
+          196
+        ]
+      },
+      "hash": "5b22845ebb800d149c3a7a8d14318a1086e9679792e4fcb8b03d41ca1ce0c72a"
+    },
+    {
+      "file": "panel-hongmu.png",
+      "width": 640,
+      "height": 640,
+      "frames": {
+        "panel-hongmu": [
+          0,
+          0,
+          640,
+          640
+        ]
+      },
+      "hash": "c0356b2416c0041241c8d22aaa4b67f705e22136d2eb3f617029210264b32fde"
+    },
+    {
+      "file": "panel-walnut.png",
+      "width": 640,
+      "height": 640,
+      "frames": {
+        "panel-walnut": [
+          0,
+          0,
+          640,
+          640
+        ]
+      },
+      "hash": "8a5007054648abc8d2830263f9bc51a53f57e0b31296c69923502e7f3f63c273"
+    },
+    {
+      "file": "panel-marble.png",
+      "width": 640,
+      "height": 640,
+      "frames": {
+        "panel-marble": [
+          0,
+          0,
+          640,
+          640
+        ]
+      },
+      "hash": "440dfd5dd088ffd078eb651d628d88d1647860fccf14907020a916e27d8aab48"
+    },
+    {
+      "file": "table-tea.png",
+      "width": 720,
+      "height": 1560,
+      "frames": {
+        "table-tea": [
+          0,
+          0,
+          720,
+          1560
+        ]
+      },
+      "hash": "46481d91034762a5b25ffa447f34359f67d2f212a2f4e370bac72c54bf4b0e8c"
+    },
+    {
+      "file": "table-ink.png",
+      "width": 720,
+      "height": 1560,
+      "frames": {
+        "table-ink": [
+          0,
+          0,
+          720,
+          1560
+        ]
+      },
+      "hash": "27ce07c86c6ac14e59fb135def079b61ebd3fc8045903b2ef1bbf3fcb789452d"
+    },
+    {
+      "file": "board-etch.png",
+      "width": 1544,
+      "height": 1544,
+      "frames": {
+        "grid-gomoku": [
+          2,
+          2,
+          768,
+          768
+        ],
+        "grid-xiangqi": [
+          774,
+          2,
+          768,
+          768
+        ],
+        "grid-checkers": [
+          2,
+          774,
+          768,
+          768
+        ],
+        "glyph-gold-0-1": [
+          774,
+          774,
+          108,
+          108
+        ],
+        "glyph-gold-0-2": [
+          886,
+          774,
+          108,
+          108
+        ],
+        "glyph-gold-0-3": [
+          998,
+          774,
+          108,
+          108
+        ],
+        "glyph-gold-0-4": [
+          1110,
+          774,
+          108,
+          108
+        ],
+        "glyph-gold-0-5": [
+          1222,
+          774,
+          108,
+          108
+        ],
+        "glyph-gold-0-6": [
+          1334,
+          774,
+          108,
+          108
+        ],
+        "glyph-gold-0-7": [
+          774,
+          886,
+          108,
+          108
+        ],
+        "glyph-gold-1-1": [
+          886,
+          886,
+          108,
+          108
+        ],
+        "glyph-gold-1-2": [
+          998,
+          886,
+          108,
+          108
+        ],
+        "glyph-gold-1-3": [
+          1110,
+          886,
+          108,
+          108
+        ],
+        "glyph-gold-1-4": [
+          1222,
+          886,
+          108,
+          108
+        ],
+        "glyph-gold-1-5": [
+          1334,
+          886,
+          108,
+          108
+        ],
+        "glyph-gold-1-6": [
+          774,
+          998,
+          108,
+          108
+        ],
+        "glyph-gold-1-7": [
+          886,
+          998,
+          108,
+          108
+        ],
+        "glyph-silver-0-1": [
+          998,
+          998,
+          108,
+          108
+        ],
+        "glyph-silver-0-2": [
+          1110,
+          998,
+          108,
+          108
+        ],
+        "glyph-silver-0-3": [
+          1222,
+          998,
+          108,
+          108
+        ],
+        "glyph-silver-0-4": [
+          1334,
+          998,
+          108,
+          108
+        ],
+        "glyph-silver-0-5": [
+          774,
+          1110,
+          108,
+          108
+        ],
+        "glyph-silver-0-6": [
+          886,
+          1110,
+          108,
+          108
+        ],
+        "glyph-silver-0-7": [
+          998,
+          1110,
+          108,
+          108
+        ],
+        "glyph-silver-1-1": [
+          1110,
+          1110,
+          108,
+          108
+        ],
+        "glyph-silver-1-2": [
+          1222,
+          1110,
+          108,
+          108
+        ],
+        "glyph-silver-1-3": [
+          1334,
+          1110,
+          108,
+          108
+        ],
+        "glyph-silver-1-4": [
+          774,
+          1222,
+          108,
+          108
+        ],
+        "glyph-silver-1-5": [
+          886,
+          1222,
+          108,
+          108
+        ],
+        "glyph-silver-1-6": [
+          998,
+          1222,
+          108,
+          108
+        ],
+        "glyph-silver-1-7": [
+          1110,
+          1222,
+          108,
+          108
+        ],
+        "fx-socket": [
+          774,
+          1342,
+          116,
+          116
+        ],
+        "fx-ripple": [
+          896,
+          1342,
+          116,
+          116
+        ],
+        "fx-reflection": [
+          1018,
+          1342,
+          116,
+          116
+        ],
+        "fx-shadow": [
+          1140,
+          1342,
+          116,
+          116
+        ],
+        "fx-last": [
+          1262,
+          1342,
+          116,
+          116
+        ],
+        "fx-star": [
+          1384,
+          1342,
+          116,
+          116
+        ]
+      },
+      "hash": "5825deb61b246ead86177b3c6664655602d930c2ee9f51dfdf509c94e0b0196c"
+    },
+    {
+      "file": "board-swatches.png",
+      "width": 588,
+      "height": 196,
+      "frames": {
+        "swatch-hongmu": [
+          2,
+          2,
+          192,
+          192
+        ],
+        "swatch-walnut": [
+          198,
+          2,
+          192,
+          192
+        ],
+        "swatch-marble": [
+          394,
+          2,
+          192,
+          192
+        ]
+      },
+      "hash": "5f6cc84f83a7ddaf12bd5249026c48736729975f36578336b8f4e6508b4f4c37"
+    }
+  ]
+}

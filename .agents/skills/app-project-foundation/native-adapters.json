@@ -1,0 +1,79 @@
+{
+  "capability": "app-project-foundation",
+  "adapters": {
+    "roblox": [
+      {
+        "sourceSkill": "roblox-project-foundation",
+        "path": "../app-stack-roblox/references/native-contracts.md",
+        "section": "mode-roblox-project-foundation",
+        "mode": "roblox-project-foundation",
+        "when": "当前项目实际使用 Roblox Studio，执行该能力的原生实施与验证时。"
+      }
+    ],
+    "threejs": [
+      {
+        "sourceSkill": "threejs-game-runtime",
+        "path": "../app-stack-threejs/references/native-contracts.md",
+        "section": "mode-threejs-game-runtime",
+        "mode": "Three.js 新建基础与既有运行时迭代排错",
+        "when": "新项目需要建立最小运行基线，或既有Three.js项目需要迭代/排查固定步长、输入、资源释放、后台恢复等运行时问题时；既有项目问题不触发重建脚手架。"
+      }
+    ],
+    "flutter": [
+      {
+        "sourceSkill": "flutter-project-init",
+        "path": "../app-stack-flutter/references/native-contracts.md",
+        "section": "mode-flutter-project-init",
+        "mode": "flutter-project-init",
+        "when": "仅当项目技术栈为 Flutter，且任务属于“项目初始化与基础运行时”时使用此原生专项能力。"
+      }
+    ],
+    "esp32": [
+      {
+        "sourceSkill": "esp32-project-foundation",
+        "path": "../app-stack-esp32/references/native-contracts.md",
+        "section": "mode-esp32-project-foundation",
+        "mode": "esp32-project-foundation",
+        "when": "当前项目为 ESP32 自带屏幕 GUI，执行本能力的设备端实施与验证时。"
+      }
+    ],
+    "nodejs": [
+      {
+        "sourceSkill": "nodejs-project-foundation",
+        "path": "../app-stack-nodejs/references/native-contracts.md",
+        "section": "mode-nodejs-project-foundation",
+        "mode": "nodejs-project-foundation",
+        "when": "当前模块实际运行在Node.js服务器、后台任务或消息消费者，执行本能力的服务端开发与验证时。"
+      }
+    ],
+    "expo": [
+      {
+        "sourceSkill": "expo-project-foundation",
+        "path": "../app-stack-expo/references/native-contracts.md",
+        "section": "mode-expo-project-foundation",
+        "mode": "expo-project-foundation",
+        "when": "当前项目为 Expo / React Native，执行本能力的应用端实施与验证时。"
+      }
+    ]
+  },
+  "sharedWorkflows": [
+    {
+      "id": "tool-capability-verification",
+      "path": "../app-domain-toolkit/references/tool-capability-verification.md",
+      "stacks": ["unity", "cocos", "phaser", "threejs", "flutter", "expo", "esp32", "nodejs", "roblox"],
+      "onDemand": true
+    },
+    {
+      "id": "reference-architecture-sdk-initialization",
+      "path": "../app-domain-toolkit/references/reference-architecture-sdk-initialization.md",
+      "stacks": [
+        "threejs",
+        "flutter",
+        "esp32",
+        "nodejs",
+        "expo",
+        "roblox"
+      ]
+    }
+  ]
+}

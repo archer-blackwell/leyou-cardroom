@@ -1,0 +1,24 @@
+{
+  "capability": "app-3d-asset-pipeline",
+  "adapters": {
+    "roblox": [
+      {
+        "sourceSkill": "roblox-game-asset-pipeline",
+        "path": "../app-stack-roblox/references/native-contracts.md",
+        "section": "mode-roblox-game-asset-pipeline",
+        "mode": "roblox-game-asset-pipeline",
+        "when": "当前项目实际使用 Roblox Studio，执行该能力的原生实施与验证时。"
+      }
+    ],
+    "threejs": [
+      {
+        "sourceSkill": "threejs-game-model-pipeline",
+        "path": "../app-stack-threejs/references/native-contracts.md",
+        "section": "mode-threejs-game-model-pipeline",
+        "mode": "threejs-game-model-pipeline",
+        "when": "仅当项目技术栈为 Three.js，且任务属于“三维资源与运行管线”时使用此原生专项能力。"
+      }
+    ]
+  },
+  "sharedWorkflows": []
+}
