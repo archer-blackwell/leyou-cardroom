@@ -10,6 +10,8 @@ export const securityGrants={
 export const securitySchema=`
   CREATE TABLE IF NOT EXISTS admin_staff(id text PRIMARY KEY,username text UNIQUE NOT NULL,role text NOT NULL,
     secret text NOT NULL,avatar text NOT NULL DEFAULT '',quota int NOT NULL DEFAULT 100000 CHECK(quota>=0));
+  CREATE TABLE IF NOT EXISTS admin_attempts(
+    scope text PRIMARY KEY, failures int NOT NULL CHECK(failures>0), expires timestamptz NOT NULL);
   CREATE TABLE IF NOT EXISTS admin_sessions(id bigserial PRIMARY KEY,digest text UNIQUE NOT NULL,staff text NOT NULL REFERENCES admin_staff,
     device text NOT NULL,state text NOT NULL DEFAULT 'active',expires timestamptz NOT NULL DEFAULT now()+interval '12 hours');
   CREATE INDEX IF NOT EXISTS staff_sessions ON admin_sessions(staff,state,id);

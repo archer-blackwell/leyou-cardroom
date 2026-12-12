@@ -4,7 +4,7 @@ import {venueConfig,saveVenueConfig,type VenueConfig} from './venue-config.ts';
 import {createHash} from 'node:crypto';
 import {economyFor,setEconomy} from './economy.ts';
 import {checkSession,securityGrants,writeAudit} from './admin-security.ts';
-import {verifyStaffPassword} from './admin-auth.ts';
+import {staffTransaction,verifyStaffPassword} from './admin-auth.ts';
 
 import {attachments,editPopup} from './hall-content.ts';
 import {operationsReport,exportRows} from './ops-report.ts';
@@ -118,7 +118,7 @@ export async function adminWrite(db:PGlite,staff:Staff,input:Record<string,unkno
   allow(staff,action);
   if(!['configure','saveVenue','saveMaterials','campaign','ban','mail','popup','deletePopup','savePolicy','refer','resolve'].includes(action))throw new AdminError(400,'操作类型无效');
   let materialsChanged=false;
-  const result=await db.transaction(async tx=>{
+  const result=await staffTransaction(db,async tx=>{
     await checkSession(tx,staff,action);
     const {password:_password,cover,...auditable}=input;
     const safeInput={...auditable,...(typeof cover==='string'?{coverHash:createHash('sha256').update(cover).digest('hex')}:{})};

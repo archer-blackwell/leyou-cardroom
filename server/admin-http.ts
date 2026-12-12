@@ -1,9 +1,10 @@
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {centralStaff} from './admin-central.ts';
 import {createHmac,randomBytes} from 'node:crypto';
-import {readFile,writeFile} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
+import {localAccounts} from './local-accounts.ts';
 import type {PGlite} from '@electric-sql/pglite';
-import {adminRead,adminWrite,AdminError,type Role} from './admin-service.ts';
+import {adminRead,adminWrite,AdminError} from './admin-service.ts';
 import {accountAction,publicStaff,roleMatrix,seedStaff,sessionStaff,signIn,signOut} from './admin-auth.ts';
 import {grantAction,listTickets,readFund} from './admin-approval.ts';
 
@@ -13,13 +14,7 @@ export async function localStaff(db:PGlite){
     return {user:(header:string|undefined)=>centralStaff(db,header),
       tag:(value:unknown)=>typeof value==='string'&&value.length<=200?createHmac('sha256',salt).update(value).digest('hex'):undefined};
   }
-  const path='.local/admin-accounts.json';
-  const roles:Role[]=['super','operations','service','finance'];
-  const created={salt:randomBytes(32).toString('hex'),users:roles.map(role=>({id:'local-'+role,role,key:randomBytes(32).toString('hex')}))};
-  try{await writeFile(path,JSON.stringify(created,null,2),{flag:'wx',mode:0o600});}
-  catch(e){if((e as NodeJS.ErrnoException).code!=='EEXIST')throw e;}
-  const file:typeof created=JSON.parse(await readFile(path,'utf8'));
-  if(file.salt?.length!==64||!file.users?.length||file.users.some(x=>!roles.includes(x.role)||x.key?.length!==64||!x.id))throw Error('本地运营账号文件无效');
+  const file=await localAccounts();
   await seedStaff(db,file.users);
   return {
     user(header:string|undefined){return sessionStaff(db,header);},

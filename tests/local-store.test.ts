@@ -27,6 +27,9 @@ test('资料库阻止重复进程，安全停机并能从经校验的冷备恢�
     return {url,finish};
   }
   const one=await start();
+  const health=await fetch(one.url+'/health');
+  assert.equal(health.status,200);
+  assert.deepEqual(await health.json(),{alive:true,ready:true});
   const login=await fetch(one.url+'/login',{method:'POST'});assert.equal(login.status,200);const {token}=await login.json() as {token:string};
   await assert.rejects(cmd('server/local.ts'),/正在使用/);
   await assert.rejects(cmd('tools/backup-local.mjs'),/正在使用/);

@@ -9,29 +9,57 @@ import {checkSession,hash,once,permit,textField,writeAudit} from './admin-securi
 const derive=promisify(scrypt);
 const roles:Role[]=['super','operations','service','finance'];
 type Login=Staff&{username:string;avatar:string;maxDevices:number};
-async function encode(password:string){
+export async function encode(password:string){
   const salt=randomBytes(16).toString('hex');
   return salt+':'+(await derive(password,salt,32) as Buffer).toString('hex');
 }
-const attempts=new Map<string,{count:number;until:number}>();
-async function verify(raw:unknown,secret:string|undefined,key:string){
-  const now=Date.now(),old=attempts.get(key);
-  if(old&&old.until>now&&old.count>=8)throw new AdminError(429,'尝试次数过多，请稍后再试');
-  const [salt,digest]=(secret??'00000000000000000000000000000000:'+'0'.repeat(64)).split(':');
+export function isPasswordHash(value:unknown):value is string{
+  return typeof value==='string'&&/^[a-f0-9]{32}:[a-f0-9]{64}$/.test(value);
+}
+class WrongPassword extends Error {
+  scope:string;
+  login:boolean;
+  constructor(scope:string,login:boolean){super('验证失败');this.scope=scope;this.login=login;}
+}
+
+// A failed secondary check can follow a quota reservation. Roll back all business
+// writes first, then commit the failed attempt alone, including on process restart.
+export async function staffTransaction<T>(db:PGlite,work:(tx:Transaction)=>Promise<T>):Promise<T>{
+  const result=await db.transaction(async tx=>{
+    await tx.exec('SAVEPOINT staff_action');
+    try{return {value:await work(tx)};}
+    catch(e){
+      if(!(e instanceof WrongPassword))throw e;
+      await tx.exec('ROLLBACK TO SAVEPOINT staff_action');
+      await tx.query('DELETE FROM admin_attempts WHERE expires<=now()');
+      await tx.query(`INSERT INTO admin_attempts(scope,failures,expires) VALUES($1,1,now()+interval '5 minutes')
+        ON CONFLICT(scope) DO UPDATE SET failures=admin_attempts.failures+1`,[e.scope]);
+      return {error:e.login?new AdminError(401,'账号或密码不正确'):new AdminError(403,'本人登录密码不正确')};
+    }
+  });
+  if(result.error)throw result.error;
+  return result.value as T;
+}
+async function verify(tx:Transaction,raw:unknown,secret:string|undefined,key:string){
+  const scope=hash(key);
+  const {rows:[old]}=await tx.query<{failures:number}>('SELECT failures FROM admin_attempts WHERE scope=$1 AND expires>now() FOR UPDATE',[scope]);
+  if(old&&old.failures>=8)throw new AdminError(429,'尝试次数过多，请稍后再试');
+  const valid=isPasswordHash(secret);
+  const [salt,digest]=(valid?secret:'0'.repeat(32)+':'+'0'.repeat(64)).split(':');
   const pw=typeof raw==='string'&&raw.length<=256?raw:'';
   const check=await derive(pw,salt,32) as Buffer;
-  if(!timingSafeEqual(check,Buffer.from(digest,'hex'))||!secret||!pw){
-    if(!old||old.until<=now){for(const [k,v] of attempts){if(v.until<=now)attempts.delete(k);} attempts.set(key,{count:1,until:now+300000});}
-    else old.count++;
-    throw new AdminError(401,'账号或密码不正确');
-  }
-  attempts.delete(key);
+  if(!timingSafeEqual(check,Buffer.from(digest,'hex'))||!valid||!pw)throw new WrongPassword(scope,key.startsWith('login:'));
+  if(old)await tx.query('DELETE FROM admin_attempts WHERE scope=$1',[scope]);
 }
-export async function seedStaff(db:PGlite,users:{id:string;role:Role;key:string}[]){
-  for(const u of users){
-    if((await db.query('SELECT 1 FROM admin_staff WHERE id=$1',[u.id])).rows.length)continue;
-    await db.query('INSERT INTO admin_staff(id,username,role,secret) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',[u.id,u.role==='super'?'admin':u.role,u.role,await encode(u.key)]);
-  }
+type InitialStaff={id:string;role:Role}&({key:string}|{secret:string});
+export async function seedStaff(db:PGlite,users:InitialStaff[]){
+  await db.transaction(async tx=>{
+    for(const u of users){
+      const secret='secret' in u?u.secret:await encode(u.key);
+      if(!isPasswordHash(secret))throw Error('运营账号密码格式无效');
+      await tx.query('INSERT INTO admin_staff(id,username,role,secret) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',[u.id,u.role==='super'?'admin':u.role,u.role,secret]);
+    }
+  });
 }
 export async function verifyStaffPassword(tx:Transaction,staff:Staff,password:unknown){
   if(staff.centralAuth){
@@ -39,7 +67,7 @@ export async function verifyStaffPassword(tx:Transaction,staff:Staff,password:un
     await centralIdentity(staff.centralAuth,password);return;
   }
   const {rows:[u]}=await tx.query<{secret:string}>('SELECT secret FROM admin_staff WHERE id=$1 FOR UPDATE',[staff.id]);
-  try{await verify(password,u?.secret,'verify:'+staff.id);}catch(e){if(e instanceof AdminError&&e.status===401)throw new AdminError(403,'本人登录密码不正确');throw e;}
+  await verify(tx,password,u?.secret,'verify:'+staff.id);
 }
 async function kickExcess(tx:Transaction){
   await tx.query(`UPDATE admin_sessions SET state='kicked' WHERE id IN (SELECT id FROM
@@ -59,9 +87,9 @@ export async function sessionStaff(db:PGlite,header:string|undefined):Promise<Lo
 }
 export async function signIn(db:PGlite,input:Record<string,unknown>,ip:string){
   const username=textField(input.username,80),device=hash(textField(input.device,200)),token=randomBytes(32).toString('hex');
-  await db.transaction(async tx=>{
+  await staffTransaction(db,async tx=>{
     const {rows:[u]}=await tx.query<{id:string;secret:string}>('SELECT id,secret FROM admin_staff WHERE username=$1 FOR UPDATE',[username]);
-    await verify(input.password,u?.secret,'login:'+ip);
+    await verify(tx,input.password,u?.secret,'login:'+ip);
     await tx.query("UPDATE admin_sessions SET state='kicked' WHERE staff=$1 AND device=$2 AND state='active'",[u.id,device]);
     await tx.query('INSERT INTO admin_sessions(staff,device,digest) VALUES($1,$2,$3)',[u.id,device,hash(token)]);
     await kickExcess(tx);
@@ -90,7 +118,7 @@ function portrait(data:unknown){
 export async function accountAction(db:PGlite,staff:Staff,input:Record<string,unknown>){
   const action=String(input.action),personal=['avatar','password'].includes(action);
   if(!personal)permit(staff,action);
-  return db.transaction(async tx=>{
+  return staffTransaction(db,async tx=>{
     await checkSession(tx,staff,personal?undefined:action);
     return once(tx,staff,input,async()=>{
       let verification='登录会话';

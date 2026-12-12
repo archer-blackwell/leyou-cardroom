@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import type {PGlite,Transaction} from '@electric-sql/pglite';
 import {AdminError,type Staff} from './admin-service.ts';
-import {verifyStaffPassword} from './admin-auth.ts';
+import {staffTransaction,verifyStaffPassword} from './admin-auth.ts';
 import {fundState,injectFund} from './economy.ts';
 import {checkSession,once,permit,textField,writeAudit} from './admin-security.ts';
 
@@ -43,7 +43,7 @@ export async function readFund(db:PGlite,staff:Staff){
 }
 export async function grantAction(db:PGlite,staff:Staff,input:Record<string,unknown>){
   const action=String(input.action);permit(staff,action);
-  return db.transaction(async tx=>{
+  return staffTransaction(db,async tx=>{
     await checkSession(tx,staff,action);
     return once(tx,staff,input,async()=>{
       if(action==='fundInject'){

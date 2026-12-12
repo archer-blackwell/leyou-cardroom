@@ -1,5 +1,6 @@
 {
   "name": "leyou-cardroom",
+  "type": "module",
   "creator": {
     "version": "3.8.7"
   },

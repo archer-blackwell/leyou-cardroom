@@ -46,7 +46,9 @@ const server = createServer(async (req,res) => {
     if(req.url?.startsWith('/avatar')&&await avatarRequest(db,req,res))return;
     if(await serveAdmin(req,res,db,staff))return;
     if(req.method==='GET'&&req.url==='/health'){
-      await db.query('SELECT 1');res.end(JSON.stringify({alive:true,ready:true}));return;
+      const ready=await db.query('SELECT 1').then(()=>true,()=>false);
+      res.statusCode=ready?200:503;
+      res.end(JSON.stringify({alive:true,ready}));return;
     }
     if(req.method==='GET'&&req.url==='/local-report'){
       if(req.headers.origin||req.headers.authorization!=='Bearer '+reportKey){res.writeHead(403);res.end('{}');return;}
