@@ -2,7 +2,11 @@ import {authorize,platform,sandbox,serviceBase} from './Host';
 const wx=platform().api;
 const network='网络开小差了，点击重试';
 export const origin=serviceBase;
-const sessionKey=sandbox?'leyou.session':'leyou.wechat.session.'+origin;
+const channel=platform().name==='抖音'?'douyin':platform().name==='QQ'?'qq':'wechat';
+const sessionKey='leyou.session';
+export async function verifyPlayer(){
+  return sandbox?snapshot():request('/session/verify',{channel,code:await authorize()});
+}
 let token = '';
 const preferences=new Map<string,string>();
 export function pref(key:string, value?:string):string {
@@ -38,18 +42,19 @@ function readable(msg:unknown){
 }
 export async function connect(){
   if(!origin)throw Error('网络开小差了，点击重试');
-  token=pref(sessionKey);
+  // Recheck platform ownership on every non-sandbox sign-in, including account switches.
+  token=sandbox?pref(sessionKey):'';
   if(token){ try {return await snapshot();} catch(e){if((e as Error).message!=='请重新登录') throw e;} }
   token='';
-  const login=sandbox?{device:pref('leyou.device')||undefined,channel:platform().name==='抖音'?'douyin':platform().name==='QQ'?'qq':'wechat'}:{code:await authorize()};
+  const login=sandbox?{device:pref('leyou.device')||undefined,channel}:{code:await authorize(),channel};
   token=(await request('/login',login)).token;
-  pref(sessionKey,token);
+  if(sandbox)pref(sessionKey,token);
   return snapshot();
 }
 export async function logoutSession(){
   if(!sandbox){
     try{await request('/session/logout',{});}catch(e){if((e as Error).message!=='请重新登录')throw e;}
-    token='';pref(sessionKey,'');return;
+    token='';return;
   }
   // Persist the sandbox account credential before invalidating the current bearer.
   let device;

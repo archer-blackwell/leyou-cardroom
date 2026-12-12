@@ -9,7 +9,7 @@ import { AudioManager } from './Sound';
 import {TableSpeech,type SeatPhrase} from './TableSpeech';
 import {findTeaPhrase} from './TeaPhrases';
 import {flyAttachments,inboxView,type Attachment,type Letter} from './HallLetters';
-import { act, actionKey, logoutSession, connect, pref, snapshot,request } from './Api';
+import { act, actionKey, logoutSession, verifyPlayer, connect, pref, snapshot,request } from './Api';
 import { Surface, green, ink, paper, card, washTint } from './Surface';
 import {applyMaterials,tableCloth} from './MaterialSkin';
 import {TableMarquee} from './TeaFortune';
@@ -72,11 +72,6 @@ class LeyouTable extends Component {
     }catch(e){if(serial===this.historyEpoch)this.notice=(e as Error).message;}
     finally{if(serial===this.historyEpoch){this.recordsBusy=false;this.draw();}}
   }
-  toggleAudio(key:AudioKey){
-    if(this.busy)return;
-    const {music,sound,voice}=this.data;this.animatedSwitch=key;
-    void this.run({kind:'audio',music,sound,voice:voice??sound,[key]:!this.data[key]});
-  }
   sendSupport(){
     wx.showModal({title:'给茶馆留言',editable:true,placeholderText:'请简要描述遇到的问题',success:async(r:any)=>{
       if(!r.confirm||!r.content?.trim())return;
@@ -87,7 +82,7 @@ class LeyouTable extends Component {
   async logout(){
     if(this.busy)return;this.busy=true;this.draw();
     try{await logoutSession();}catch(e){this.busy=false;this.notice=(e as Error).message;this.draw();return;}
-    this.busy=false;pref('leyou.signedOut','1');this.response++;this.historyEpoch++;this.mailEpoch++;this.data=null;
+    this.agreed=false;pref('tea.consent.v2','');this.busy=false;pref('leyou.signedOut','1');this.response++;this.historyEpoch++;this.mailEpoch++;this.data=null;
     this.audio.scene(null,'');this.audio.suspendRendering();this.stage='login';this.modal='';
     this.home=false;this.tab='首页';this.inboxOpen=false;this.notice='';this.pendingPopups=[];this.nextPopup=null;
     this.launchId=actionKey();this.draw();
@@ -224,14 +219,14 @@ class LeyouTable extends Component {
     try{
       await this.ui.prepare(n=>{this.progress=n;});
       this.ui.font=wx.loadFont?.('teaPrint/tea-body.ttf')||'TeaBody';this.assetsReady=true;
-      this.agreed=pref('tea.consent.v1')==='yes';
+      this.agreed=pref('tea.consent.v2')==='yes';
       if(this.agreed&&pref('leyou.signedOut')!=='1')await this.load();else{this.stage='login';this.draw();}
       const opacity=this.ui.root.getComponent(UIOpacity)||this.ui.root.addComponent(UIOpacity);
       opacity.opacity=184;tween(opacity).to(.22,{opacity:255},{easing:'sineOut'}).start();
     }catch{this.notice='画面还没准备好，点击重试';this.draw();}
   }
   async load(){
-    if(this.signing)return;
+    if(this.signing||!this.agreed)return;
     this.signing=true;this.stage='loading';this.notice='';this.draw();
     try{
       this.data=await connect();pref('leyou.signedOut','');this.audio.resumeRendering();this.skipPastEvents(this.data.table);
@@ -243,11 +238,11 @@ class LeyouTable extends Component {
         if(this.prefill.avatarURL){try{this.prefill.avatar=await platformPortrait(this.prefill.avatarURL);}catch{/* A platform URL can expire. */}}
       }
       this.agreed=true;
-      pref('tea.consent.v1','yes');this.stage='ready';
+      pref('tea.consent.v2','yes');this.stage='ready';
       let renderRoom='';
       try{renderRoom=wx.getStorageSync('tea.renderRoom');if(renderRoom)wx.removeStorageSync('tea.renderRoom');}catch{/* The snapshot already contains the current table. */}
       this.home=this.data.table?.phase==='done'&&this.data.table.id!==renderRoom;
-      this.audio.set(this.data.music,this.data.sound,this.data.voice??this.data.sound);
+      this.audio.set(this.data.music,this.data.sound,this.data.voice??this.data.sound,this.data.levels);
       this.pendingPopups=await request('/hall/queue',{launch:this.launchId});
       void request('/hall/event',{kind:'hall-enter',key:this.launchId}).catch(()=>{});
       this.guideLobby=!this.data.lastCompleted&&!this.data.history?.length&&!pref('tea.hallGuide.'+this.data.profile.number);
@@ -386,9 +381,10 @@ class LeyouTable extends Component {
         this.home=true;this.tab='积分';this.modal='';this.notice='已兑换，权益已到账';
       }
       else if(cmd.kind==='equip'){this.notice=cmd.wear?'已装备':'已卸下';this.modal='';}
-      else if(cmd.kind==='audio'){this.audio.set(this.data.music,this.data.sound,this.data.voice??this.data.sound);}
+      else if(cmd.kind==='audio'){this.audio.set(this.data.music,this.data.sound,this.data.voice??this.data.sound,this.data.levels);}
       else {this.home=['ad','adPass','adSkip','coupon','signin','shortticket','teamticket','leave','gift','host','join','dismiss'].includes(cmd.kind);this.modal='';}
     }catch(e){this.localFlight=-1;this.notice=(e as Error).message;
+      if(cmd.kind==='audio')this.audio.preview(this.data.levels);
       if(cmd.kind==='phrase'&&key)this.speech.clearSeat(this.data.table?.seat,key);
       if(cmd.kind==='move'&&this.notice==='网络开小差了，点击重试'){
         this.resetHand(true);this.resumeNeeded=true;this.recovering=true;this.pollError=this.notice;
@@ -445,7 +441,7 @@ class LeyouTable extends Component {
       if(t?.board)u.box('棋室竹影',-u.edge,0,w+2*u.edge,h,'#123A32B8','',0);});
     if(personal){
       const entering=this.drawnModal!==this.modal;
-      u.section('个人中心页面',[this.modal,w,h,this.top,this.bottom,this.formRev,this.notice,this.data.equipped,this.data.music,this.data.sound,this.data.voice,this.audio.voiceLocale,this.recordPage,this.records,this.recordsBusy,this.busy],()=>personalPage(this,entering));
+      u.section('个人中心页面',[this.modal,w,h,this.top,this.bottom,this.formRev,this.notice,this.data.equipped,this.data.music,this.data.sound,this.data.voice,this.data.levels,this.audio.voiceLocale,this.recordPage,this.records,this.recordsBusy,this.busy],()=>personalPage(this,entering));
     }else if(queuing){
       u.section('寻觅茶友',[w,h,this.top,this.bottom,this.chosen,this.cancelWanted,this.cancelling,this.notice],()=>matchingView(u,w,h,this.top,this.bottom,this.chosen,this.cancelWanted||this.cancelling,()=>this.cancelMatch(),this.notice));
     }else if(t&&!this.data.invite)this.table();
@@ -465,7 +461,7 @@ class LeyouTable extends Component {
     if(!paperPage)u.section('页脚底纹',[w,h,this.bottom],()=>u.footerShade(0,w,h,this.bottom,198));
     if(this.modal&&!personal){
       const switched=this.drawnModal!==this.modal;
-      u.section('弹窗',[w,h,this.top,this.bottom,this.modal,this.chosen,this.tier,this.data.tiers,this.data.online,this.data.tasks,this.data.adCount,this.data.adLimit,this.data.inventory?.version,this.data.economy,this.shopPage,this.page,this.item,this.notice,this.adDone,this.riverSeat,this.selected,this.data.coins,this.data.points,this.data.bag,this.nextPopup?.id,this.busy,this.data.trusted,this.data.signin,this.data.expiringPoints,this.data.music,this.data.sound,this.data.voice,this.audio.voiceLocale,this.policySeat,this.formRev,this.data.mail,this.modal==='river'?t?.version:0],()=>this.dialog(switched));
+      u.section('弹窗',[w,h,this.top,this.bottom,this.modal,this.chosen,this.tier,this.data.tiers,this.data.online,this.data.tasks,this.data.adCount,this.data.adLimit,this.data.inventory?.version,this.data.economy,this.shopPage,this.page,this.item,this.notice,this.adDone,this.riverSeat,this.selected,this.data.coins,this.data.points,this.data.bag,this.nextPopup?.id,this.busy,this.data.trusted,this.data.signin,this.data.expiringPoints,this.data.music,this.data.sound,this.data.voice,this.data.levels,this.audio.voiceLocale,this.policySeat,this.formRev,this.data.mail,this.modal==='river'?t?.version:0],()=>this.dialog(switched));
       if(switched)this.effects.clear();
     }
     this.drawnModal=this.modal;
@@ -617,7 +613,11 @@ class LeyouTable extends Component {
 
     if(this.modal==='identity'){
       u.label('请在平台完成实名认证后，回来重新核验。',left,y,w-2*left,60,17);
-      btn('重新核验',2,async()=>{try{this.data=await snapshot();if(this.data.profile.verified)back();else{this.notice='尚未取得平台实名结果';this.draw();}}catch{this.notice='网络开小差了，点击重试';this.draw();}},true);
+      btn(this.busy?'核验中…':'重新核验',2,async()=>{
+        if(this.busy)return;this.busy=true;this.draw();
+        try{this.data=await verifyPlayer();if(this.data.profile.verified)back();else this.notice='尚未取得平台实名结果';}
+        catch(e){this.notice=(e as Error).message;}finally{this.busy=false;this.draw();}
+      },true);
     }
     if(this.modal==='ticket'){btn('使用普通场次券',0,()=>this.enter(true));btn('常规入场',1,()=>this.enter(false),true);}
     if(this.modal==='friend')friendPanel(this,btn);

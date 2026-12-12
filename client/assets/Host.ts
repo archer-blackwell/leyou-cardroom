@@ -3,7 +3,7 @@ declare const GameGlobal:{__GAME_SERVICE__?:{mode:string;apiBase:string}};
 const service=typeof GameGlobal==='undefined'?undefined:GameGlobal.__GAME_SERVICE__;
 export const sandbox=service?.mode==='sandbox';
 export const serviceBase=typeof service?.apiBase==='string'&&(
-  service.mode==='wechat'&&/^https:\/\/[a-z0-9.-]+(?::\d+)?\/api\/leyou-cardroom$/i.test(service.apiBase)||
+  ['wechat','qq','douyin'].includes(service.mode)&&/^https:\/\/[a-z0-9.-]+(?::\d+)?\/api\/leyou-cardroom$/i.test(service.apiBase)||
   sandbox&&/^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/.test(service.apiBase)
 )?service.apiBase:'';
 export function platform(){

@@ -38,3 +38,29 @@ test('首页预置保护、渠道、商业频控、未签到和并发领取',asy
  assert.deepEqual((await receive(id,'one','one')).awarded,[]);
  const after=await state(db,id);assert.equal(after.points,before.points+3);assert.equal(after.bag.invite,1);assert.equal(after.mail.find(m=>m.id==='one').claimed,true);assert.equal(after.mail.find(m=>m.id==='notice').claimed,false);
 });
+
+test('重叠活动按优先级和 ID 串行确认，批量领信资金不足整批回滚',async t=>{
+ const db=await database();t.after(()=>db.close());const id=identity(await login(db));
+ for(const [key,priority] of [['spring',60],['rain',60],['garden',30]] as const){
+   await db.transaction(tx=>editPopup(tx,{action:'popup',id:key,enabled:true,name:'茶会',channel:'wechat',
+     frequency:'login',priority,target:'shop',starts:'2020-01-01',ends:'2099-01-01'}));
+ }
+ const show=(key:string)=>db.transaction(tx=>popupQueue(tx,id,'launch321',key)) as Promise<any>;
+ assert.equal((await show('spring')).shown,false);
+ for(const key of ['first','rain','spring','garden','signin']){
+   assert.equal((await show(key)).shown,true);
+   assert.equal((await show(key)).shown,false);
+ }
+ await db.query(`INSERT INTO player_mail(id,actor,title,body,coins,attachments)
+   VALUES('gift-a',$1,'茶礼','春',0,'[{"type":"points","qty":9}]'),('gift-b',$1,'茶礼','夏',2,'[]')`,[id]);
+ await db.query('UPDATE fund SET coins=1 WHERE id=1');
+ const claim=()=>db.transaction(tx=>receiveMail(tx,id,'','all'));
+ const before=await state(db,id);
+ await assert.rejects(claim(),/补给暂未到账/);
+ const after=await state(db,id);
+ assert.deepEqual([after.points,after.coins,after.mailbox],[before.points,before.coins,before.mailbox]);
+ assert.equal((await db.query("SELECT 1 FROM ledger WHERE actor=$1 AND kind='mail'",[id])).rows.length,0);
+ await db.query('UPDATE fund SET coins=2 WHERE id=1');
+ assert.deepEqual((await claim()).awarded,[{type:'points',qty:9},{type:'coins',qty:2}]);
+ assert.deepEqual((await claim()).awarded,[]);
+});

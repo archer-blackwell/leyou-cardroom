@@ -7,28 +7,16 @@ import {profileForm,type Draft} from './Profile';
 import {privacyText,termsText} from './Host';
 
 export const personalPages=['profile','history','settings','policy','agreementInfo','support','logout','locale'];
-export type AudioKey='music'|'sound'|'voice';
-export const audioRows=[['music','背景音乐'],['sound','牌局音效'],['voice','语音播报']] as const;
+import {mixer,type MixerView,type AudioKey} from './AudioPanel';
+export type {AudioKey} from './AudioPanel';
 export const locales=[['auto','跟随地区'],['zh','普通话'],['sc','四川话'],['gd','粤语']] as const;
 export type Locale=typeof locales[number][0];
 
-export function switchRow(u:Surface,title:string,enabled:boolean,x:number,y:number,width:number,action:()=>void,animate=false,dark=false){
-  const n=u.hit(title,x,y,width,50,action);
-  u.left(title,x+7,y,width-80,50,17,dark?'#F3EAD0':ink).setParent(n,true);
-  const bx=x+width-53,by=y+12;
-  u.box('玉扣槽',bx,by,46,26,enabled?'#427567':'#8C9086',enabled?'#AAB79A':'#B6B7A8',13,true).setParent(n,true);
-  const knob=u.box('瓷珠',bx+(enabled?22:3),by+3,20,20,'#F8EFDA','#D2C3A4',10,true);
-  knob.setParent(n,true);
-  if(animate){
-    const end=knob.position.clone();knob.setPosition(end.x+(enabled?-19:19),end.y);
-    tween(knob).to(.18,{position:end},{easing:'sineOut'}).start();
-  }
-}
-interface PersonalView {
+interface PersonalView extends MixerView {
   ui:Surface;data:any;w:number;h:number;top:number;bottom:number;modal:string;busy:boolean;notice:string;
   profileDraft?:Draft;offset:number;recordPage:number;records:any[];recordsMore:boolean;recordsBusy:boolean;
   voiceLocale:string;animatedSwitch:AudioKey|'';tier:number;chosen:string;
-  open(s:string):void;dismiss():void;toggleAudio(k:AudioKey):void;chooseVoice(l:Locale):void;
+  open(s:string):void;dismiss():void;chooseVoice(l:Locale):void;
   refreshForm():void;uploadPhoto():void;saveProfile():void;loadRecords(page:number):void;
   logout():void;sendSupport():void;enter(ticket?:boolean):void;draw():void;
 }
@@ -55,15 +43,19 @@ export function personalPage(v:PersonalView,entering:boolean){
     if(v.notice)u.label(v.notice,side,end-79,inner,25,14,'#984D3C');
     u.button('保存资料',side,end-51,inner,46,()=>v.saveProfile(),green,'#FFF5DB','',18,v.busy||!d.name||!d.region);
   }else if(modal==='settings'){
-    scroll(end-body-8,()=>{
-      u.left('声音',side,7,inner,32,14,'#7B6950');
-      audioRows.forEach(([key,s],i)=>switchRow(u,s,!!v.data[key],side,39+i*51,inner,()=>v.toggleAudio(key),v.animatedSwitch===key));
-      textRow('语音口音',197,()=>v.open('locale'),locales.find(x=>x[0]===v.voiceLocale)?.[1]);
-      u.left('账号与服务',side,266,inner,31,14,'#7B6950');
-      [['隐私政策','policy'],['用户协议','agreementInfo'],['联系客服','support'],['退出登录','logout']].forEach(([name,page],i)=>textRow(name,302+48*i,()=>v.open(page)));
-      if(v.notice)u.left(v.notice,side,500,inner,35,15,'#984D3C');
-      return v.notice?545:510;
-    });
+    const half=Math.floor((inner-50)/2),right=side+half+50;
+    u.left('声音',side,body,half,34,15,'#7B6950');
+    mixer(v,side,body+36,half);
+    u.box('分栏',side+half+24,body+4,1,302,'#C8BDA77C','',0);
+    u.left('账号与服务',right,body,half,34,15,'#7B6950');
+    for(const [i,[name,page]] of [['语音口音','locale'],['隐私政策','policy'],['用户协议','agreementInfo'],['联系客服','support'],['退出登录','logout']].entries()){
+      const yy=body+36+i*52,n=u.hit(name,right,yy,half,50,()=>v.open(page));
+      u.left(name,right+3,yy,half-110,50,17).setParent(n,true);
+      const detail=i===0?locales.find(x=>x[0]===v.voiceLocale)?.[1]||'':'';
+      u.label(detail+'  ›',right+half-98,yy,98,50,15,'#536958').setParent(n,true);
+      u.box('细线',right,yy+50,half,1,'#C8BDA77C','',0).setParent(n,true);
+    }
+    if(v.notice)u.label(v.notice,side,body+307,inner,29,15,'#984D3C');
   }else if(modal==='locale'){
     locales.forEach(([key,name],i)=>textRow(name,body+12+i*50,()=>v.chooseVoice(key),key===v.voiceLocale?'✓':''));
   }else if(modal==='policy'||modal==='agreementInfo'){

@@ -1,18 +1,18 @@
-import {audioRows,switchRow,type AudioKey} from './AccountPages';
+import {mixer,type MixerView} from './AudioPanel';
 import {BlockInputEvents,Color,Sprite,tween,Vec3} from 'cc';
 import {Surface} from './Surface';
 import {putShape} from './Shape';
 import {groupAt,reveal} from './TeaMotion';
 import {pip,printedRank,tileAspect,pokerAspect} from './Hand';
 
-interface DrawerView {
+interface DrawerView extends MixerView {
   ui:Surface;w:number;h:number;top:number;bottom:number;data:any;page:number;
   modal:string;draw():void;dismiss():void;open(name:string):void;run(cmd:any):void;
-  showRiver():void;toggleAudio(k:AudioKey):void;animatedSwitch:AudioKey|'';policySeat:number;busy:boolean;notice:string;voiceLocale:string;
+  showRiver():void;policySeat:number;busy:boolean;notice:string;voiceLocale:string;
   chooseVoice(locale:'auto'|'zh'|'sc'|'gd'):void;
 }
 
-const drawerModes=['river','tableMenu','exit','voiceLocale','trustInfo'];
+const drawerModes=['river','tableMenu','exit','voiceLocale','trustInfo','mixer'];
 export const isTableDrawer=(modal:string)=>drawerModes.includes(modal);
 export const tableDrawerWidth=(w:number)=>Math.min(360,w-36);
 
@@ -31,7 +31,7 @@ export function tableDrawer(v:DrawerView,seat:number,choose:(n:number)=>void,ent
     const n=u.hit(title,xx,yy,ww,44,()=>{if(!off)fn();});
     u.label(title,xx,yy,ww,44,16,off?'#95A59B':'#F2E2C1').setParent(n,true);
   };
-  const titles:Record<string,string>={river:t.board?'行棋记录':'出牌记录',exit:'退出游戏',voiceLocale:'选择牌桌语音',trustInfo:'托管说明'};
+  const titles:Record<string,string>={mixer:'声音设置',river:t.board?'行棋记录':'出牌记录',exit:'退出游戏',voiceLocale:'选择牌桌语音',trustInfo:'托管说明'};
   u.left(titles[v.modal]||'牌桌菜单',left,top,inner-48,45,24,'#F6ECCA');
   const close=u.hit('关闭',w-60,top,44,44,()=>v.dismiss());
   u.label('×',w-58,top,40,43,27,'#DDD4B4').setParent(close,true);
@@ -52,11 +52,14 @@ export function tableDrawer(v:DrawerView,seat:number,choose:(n:number)=>void,ent
     y+=rowHeight;
   };
   if(v.modal==='tableMenu'){
-    for(const [key,label] of audioRows){switchRow(u,label,!!d[key],left,y,inner,()=>v.toggleAudio(key),v.animatedSwitch===key,true);y+=50;}
+    row('声音设置',()=>v.open('mixer'));
     row('语音口音 · '+(({sc:'四川话',gd:'粤语',zh:'普通话'} as Record<string,string>)[v.voiceLocale]||'跟随地区'),()=>v.open('voiceLocale'));
     row('托管',()=>v.run({kind:'trustee',room:t.id,enabled:!d.trusted}),d.trusted);
     row(t.board?'行棋记录':'出牌记录',()=>v.showRiver());
     row('退出游戏',()=>v.open('exit'));
+  }else if(v.modal==='mixer'){
+    mixer(v,left,y,inner,true);
+    link('返回菜单',left,y+270,inner,()=>v.open('tableMenu'));
   }else if(v.modal==='exit'){
     const practice=t.entryMode==='practice';
     const terms=practice?'本局为 AI 练习，退出免扣分，可随时再练。':

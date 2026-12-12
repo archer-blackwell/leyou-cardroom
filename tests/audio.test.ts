@@ -221,3 +221,27 @@ test('原生播放相对路径失败只重试本机缓存一次，画布恢复�
   assert.ok(tracks.find(c=>c.src==='teaMahjong/mahjong.mp3'&&!c.paused));player.dispose();
 });
 
+
+test('总控与分轨实时调节，静音后不补播，重建与默认恢复保留原始混音',t=>{
+  const {player,tracks}=harness(t);
+  const levels={master:50,sound:80,music:60,voice:40,muted:false};
+  player.unlock();
+  const bg=tracks.at(-1)!;
+  player.set(true,true,true,levels);
+  assert.ok(Math.abs(bg.volume-.09)<1e-6);
+  player.cue('play');const fx=tracks.find(x=>x.src==='tea/play.wav')!;
+  assert.ok(Math.abs(fx.volume-.276)<1e-6);
+  player.cue('vo-sd');const phrase=tracks.at(-1)!;
+  assert.ok(Math.abs(phrase.volume-.152)<1e-6);
+  player.preview({...levels,voice:0,music:20,sound:40});
+  assert.ok(phrase.paused);assert.ok(Math.abs(bg.volume-.03)<1e-6);
+  assert.ok(Math.abs(fx.volume-.138)<1e-6);
+  player.preview({...levels,muted:true});assert.ok(bg.paused&&fx.paused);
+  player.cue('play');player.cue('vo-sd');assert.ok(tracks.every(c=>c.paused));
+  player.dispose();
+  const restored=new AudioManager();restored.init();restored.unlock();
+  assert.deepEqual(restored.levels,levels);
+  const current=tracks.at(-1)!;
+  restored.set(true,true,true,{master:100,sound:100,music:100,voice:100,muted:false});
+  assert.equal(current.volume,.30);restored.dispose();
+});

@@ -1,4 +1,4 @@
-import {playerIdentity,prepareLogout,resumePlayer,revokePlayer} from './player-session.ts';
+import {requireCurrentSession,playerIdentity,prepareLogout,resumePlayer,revokePlayer} from './player-session.ts';
 import {playerHistory} from './player-history.ts';
 import {openStorePath} from './local-store.ts';
 import {accountEconomy,perksFor} from './economy.ts';
@@ -9,8 +9,8 @@ import { mkdir,writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import {localStaff,serveAdmin} from './admin-http.ts';
 import { report } from './report.ts';
-import { command, database, login, state, watchState, tickTurns,wechatSession } from './room.ts';
-import {exchangeCode} from './wechat-login.ts';
+import { command, database, login, state, watchState, tickTurns,platformSession,identity } from './room.ts';
+import {authenticate,resolvePlayer} from './platform-identity.ts';
 
 await mkdir('.local',{recursive:true});
 const store=await openStorePath();
@@ -61,13 +61,20 @@ const server = createServer(async (req,res) => {
     if (req.method === 'POST' && req.url === '/login') {
       let raw='';for await(const c of req){raw+=c;if(raw.length>1024)throw Error('请求过大');}
       const input=raw?JSON.parse(raw):{};
-      const token=central?await wechatSession(db,await exchangeCode(input)):
+      const token=central?await platformSession(db,await authenticate(input)):
         input.device===undefined?await login(db,'player',input.channel??'wechat',true):await resumePlayer(db,input.device);
       res.end(JSON.stringify({token}));return;
     }
     const token = /^Bearer ([a-f0-9-]{36})$/i.exec(req.headers.authorization ?? '')?.[1];
     if (!token) throw Error('请重新登录');
     const id=await playerIdentity(db,token);
+    if(central&&req.method==='POST'&&req.url==='/session/verify'){
+      let raw='';for await(const c of req){raw+=c;if(raw.length>1024)throw Error('请求过大');}
+      const proof=await authenticate(JSON.parse(raw));
+      if(!proof.age)throw Object.assign(Error('平台尚未提供实名结果'),{status:503});
+      await db.transaction(tx=>resolvePlayer(tx,proof,{actor:id,access:identity(token)}));
+      res.end(JSON.stringify(await state(db,id)));return;
+    }
     if(req.method==='POST'&&req.url==='/session/device'){
       res.end(JSON.stringify({device:await prepareLogout(db,id,token)}));return;
     }
@@ -77,6 +84,7 @@ const server = createServer(async (req,res) => {
     if(req.method==='POST'&&['/hall/queue','/hall/present','/hall/mail','/hall/letters','/hall/history','/hall/unread','/hall/support','/hall/event'].includes(req.url||'')){
       let raw='';for await(const c of req){raw+=c;if(raw.length>1000)throw Error('内容过长');}const v=JSON.parse(raw);
       const result=await db.transaction(async tx=>{
+        if(central)await requireCurrentSession(tx,id,identity(token));
         const owner=(await tx.query<{channel:string}>('SELECT channel FROM accounts WHERE id=$1 AND NOT banned FOR UPDATE',[id])).rows[0];
         if(!owner)throw Error('请重新登录');
         if(req.url==='/hall/event'){
@@ -110,7 +118,7 @@ const server = createServer(async (req,res) => {
       eventUid=(await db.query<{uid:string}>("SELECT upper(substr(encode(sha256(convert_to('tea-public:'||id,'UTF8')),'hex'),1,9)) uid FROM accounts WHERE id=$1",[id])).rows[0]?.uid??null;
       const context=cmd?.kind==='adStart'?{ipTag:staff.tag(req.socket.remoteAddress),deviceTag:staff.tag(cmd.device)}:{};
       if(cmd?.kind==='adStart')delete cmd.device;
-      res.end(JSON.stringify(await command(db,id,key,cmd,context))); return;
+      res.end(JSON.stringify(await command(db,id,key,cmd,context,central?identity(token):undefined))); return;
     } else if(req.method==='GET'&&req.url?.startsWith('/state?')){
       const query=new URL(req.url,'http://localhost').searchParams;
       res.end(JSON.stringify(await watchState(db,id,query)));return;

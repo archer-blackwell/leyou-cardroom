@@ -26,3 +26,16 @@ test('退出撤销旧令牌，重新登录保留同一账户，其他设备凭�
   assert.equal((await state(db,id)).coins,10);
   await assert.rejects(()=>playerIdentity(db,old),/重新登录/);
 });
+
+test('音量存入账号，旧请求保留，越界拒绝且不改变资产',async t=>{
+  const db=await database();t.after(()=>db.close());const id=identity(await login(db));
+  const levels={master:44,music:0,sound:75,voice:91,muted:false};
+  const cmd={kind:'audio',music:true,sound:false,voice:true,levels} as const;
+  await command(db,id,'gain',cmd);
+  await command(db,id,'old',{kind:'audio',sound:true,music:false});
+  for(const n of [null,-1,101,1.2,'50',true]){
+    await assert.rejects(command(db,id,randomUUID(),{...cmd,levels:{...levels,master:n as number}}),/音量/);
+  }
+  const result=await state(db,id);
+  assert.deepEqual(result.levels,levels);assert.equal(result.coins,10);
+});

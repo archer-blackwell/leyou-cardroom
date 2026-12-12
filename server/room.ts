@@ -1,5 +1,7 @@
 import {captureTrustRules,trustDeadline,winPercents,trustPayout,type TrustRules} from './trustee.ts';
-import {playerSessionSchema} from './player-session.ts';
+import {readLevels,type Levels} from './audio-levels.ts';
+import {linkSchema,resolvePlayer,type VerifiedPlayer} from './platform-identity.ts';
+import {playerSessionSchema,requireCurrentSession} from './player-session.ts';
 import {playerHistory} from './player-history.ts';
 import {mailboxState} from './hall-content.ts';
 import {securitySchema} from './admin-security.ts';
@@ -33,9 +35,9 @@ import {defaultEconomy,economySchema,economyFor,accountEconomy,perksFor,useHighT
 export const BASE=1;
 function stake(levels:Economy['tiers'],index=0){if(!Number.isInteger(index)||!levels[index])throw Error('场次无效');return levels[index];}
 export type Command = ItemAction | ProfileEdit | FriendAction | {kind:'equip';sku:string;wear:boolean} | {kind:'claimMail';mail:string} | {kind:'adStart'| 'ad';view?:string} | {kind:'fortune';revision:number} | {kind:'lossWaiver';room:string} | {kind:'adPass'} | {kind:'buy';sku:string;currency?:'coins'|'points';quote?:number} | {kind:'exchange';coins:number} | {kind:'adFree'|'adSkip'} | {kind:'makeup';day?:string;useCard?:boolean} | {kind:'match';useTicket?:boolean;tier?:number} | { kind: 'practice' | 'cancel' | 'coupon' | 'signin' | 'gift' | 'shortticket' | 'teamticket' } |
-  {kind:'leave'|'away'; room:string} | {kind:'trustee';room:string;enabled:boolean} | {kind:'phrase';room:string;cue:string} | { kind:'audio'; music:boolean; sound:boolean; voice?:boolean } | {kind:'regional';variant:string; practice?:boolean;useTicket?:boolean;tier?:number} |
+  {kind:'leave'|'away'; room:string} | {kind:'trustee';room:string;enabled:boolean} | {kind:'phrase';room:string;cue:string} | { kind:'audio'; music:boolean; sound:boolean; voice?:boolean;levels?:Levels } | {kind:'regional';variant:string; practice?:boolean;useTicket?:boolean;tier?:number} |
   { kind: 'move'; room: string; version: number; action: Move | RegionalAction };
-type Account = { id: string; channel:string; cooldown:Date|null; banned:boolean; ageprofile:AgeProfile; coins: number; tier?:number; points: number; spendable:number; room: string | null; waiting: boolean;queued_at?:Date;queue?:string; music:boolean; sound:boolean;voice:boolean|null;shorttickets:number;teamtickets:number;useticket:boolean };
+type Account = { id: string; channel:string; cooldown:Date|null; banned:boolean; ageprofile:AgeProfile; coins: number; tier?:number; points: number; spendable:number; room: string | null; waiting: boolean;queued_at?:Date;queue?:string; music:boolean; sound:boolean;voice:boolean|null;audio_levels:Levels|null;shorttickets:number;teamtickets:number;useticket:boolean };
 type Terms = Partial<TrustRules> & { version: number; tier?:number;tierName?:string;minimum?:number;charged?:number[];social?:boolean; turnSeconds?:number; base: number; zeroOpeningCap: number };
 // Rooms created before terms were persisted all used this economy configuration.
 const originalTerms: Terms = { version: 1, base: 50, zeroOpeningCap: 100 };
@@ -54,6 +56,7 @@ export async function database(path?: string) {
     ALTER TABLE accounts ADD COLUMN IF NOT EXISTS away boolean NOT NULL DEFAULT false;
     ALTER TABLE accounts ADD COLUMN IF NOT EXISTS trustroom text;
     ALTER TABLE accounts ADD COLUMN IF NOT EXISTS seen timestamptz NOT NULL DEFAULT now();
+    ALTER TABLE accounts ADD COLUMN IF NOT EXISTS audio_levels jsonb;
     ALTER TABLE accounts ADD COLUMN IF NOT EXISTS music boolean NOT NULL DEFAULT true;
     ALTER TABLE accounts ADD COLUMN IF NOT EXISTS sound boolean NOT NULL DEFAULT true;
     ALTER TABLE accounts ADD COLUMN IF NOT EXISTS voice boolean;
@@ -94,7 +97,7 @@ export async function database(path?: string) {
     CREATE TABLE IF NOT EXISTS fund(id int PRIMARY KEY, coins int NOT NULL CHECK(coins>=0));
     INSERT INTO fund VALUES (1,1000000) ON CONFLICT DO NOTHING;`);
   await db.exec(friendSchema+shopSchema+fortuneSchema+outfitSchema+stockSchema+adminSchema+securitySchema);
-  await db.exec(profileSchema+economySchema+playerSessionSchema);
+  await db.exec(profileSchema+economySchema+playerSessionSchema+linkSchema);
   // Older team rooms kept departed users linked to the room while their trustee continued to play.
   await db.exec(`UPDATE accounts a SET room=null,trustroom=null,away=false FROM rooms r WHERE a.room=r.id
     AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(r.game->'auto') seat WHERE r.seats->>(seat::int)=a.id)`);
@@ -139,17 +142,17 @@ export async function login(db: PGlite, profile:'player'|'threshold'='player',ch
   });
   return token;
 }
-export async function wechatSession(db:PGlite,openId:string){
-  const actor='wx:'+identity('leyou-cardroom/wechat/'+openId),token=randomUUID();
+export function wechatSession(db:PGlite,openId:string){
+  return platformSession(db,{channel:'wechat',openId});
+}
+export async function platformSession(db:PGlite,p:VerifiedPlayer){
+  const token=randomUUID();
   await db.transaction(async tx=>{
-    const added=await tx.query(`INSERT INTO accounts(id,coins,points,ageprofile,channel,needs_region)
-      VALUES($1,0,0,'unverified','wechat',true) ON CONFLICT(id) DO NOTHING RETURNING id`,[actor]);
-    if(added.rows.length){
+    const {actor,created}=await resolvePlayer(tx,p);
+    if(created){
       await observeActive(tx,actor);
-      await credit(tx,actor,'opening',actor,(await channelSettings(tx,'wechat')).opening);
+      await credit(tx,actor,'opening',actor,(await channelSettings(tx,p.channel)).opening);
     }
-    const {rows}=await tx.query('SELECT id FROM accounts WHERE id=$1 AND NOT banned FOR UPDATE',[actor]);
-    if(!rows.length)throw Error('账号已封禁，请联系客服');
     await tx.query(`INSERT INTO player_sessions(actor,access_key,device_key) VALUES($1,$2,$3)
       ON CONFLICT(actor) DO UPDATE SET access_key=excluded.access_key`,[actor,identity(token),identity(randomUUID())]);
   });
@@ -355,7 +358,8 @@ async function apply(tx: Transaction, u: Account, cmd: Command, key: string,cont
   }
   if(cmd.kind==='audio'){
     if(typeof cmd.music!=='boolean'||typeof cmd.sound!=='boolean'||(cmd.voice!==undefined&&typeof cmd.voice!=='boolean'))throw Error('设置无效');
-    await tx.query('UPDATE accounts SET music=$1,sound=$2,voice=COALESCE($4,voice) WHERE id=$3',[cmd.music,cmd.sound,u.id,cmd.voice??null]);return;
+    const levels=cmd.levels===undefined?null:JSON.stringify(readLevels(cmd.levels));
+    await tx.query('UPDATE accounts SET music=$1,sound=$2,voice=COALESCE($4,voice),audio_levels=COALESCE($5::jsonb,audio_levels) WHERE id=$3',[cmd.music,cmd.sound,u.id,cmd.voice??null,levels]);return;
   }
   if(cmd.kind==='move'){
     if(!r||r.id!==cmd.room||r.game.version!==cmd.version||r.game.phase==='done')throw Error('牌桌已更新');
@@ -415,7 +419,7 @@ async function apply(tx: Transaction, u: Account, cmd: Command, key: string,cont
   if (rows.length === 3) await start(tx,rows,false,level,tier);
 }
 
-export async function command(db: PGlite, id: string, key: string, cmd: Command,context:AdContext={}) {
+export async function command(db: PGlite, id: string, key: string, cmd: Command,context:AdContext={},access?:string) {
   if (!cmd || typeof cmd !== 'object' || typeof cmd.kind !== 'string') throw Error('无效操作');
   if(process.env.OPS_CENTRAL==='1'){
     if(cmd.kind==='gift')throw Error('充值暂未开放');
@@ -423,6 +427,7 @@ export async function command(db: PGlite, id: string, key: string, cmd: Command,
   }
   if (typeof key !== 'string' || !key.trim() || key.length > 100) throw Error('缺少操作编号');
   const view=await db.transaction(async tx => {
+    if(access!==undefined)await requireCurrentSession(tx,id,access);
     await expirePoints(tx,id);await expireStock(tx,['match','regional','join'].includes(cmd.kind)?undefined:id);
     const u = await account(tx,id);
     if((u as Account & {needs_region:boolean}).needs_region&&!publicProfile(u).configured&&['match','practice','regional','host','join'].includes(cmd.kind))throw Error('请先选择所在地区');
@@ -524,7 +529,7 @@ async function snapshot(tx: Transaction,id: string) {
     LEFT JOIN rooms r ON r.id=a.room AND r.finished IS NULL AND NOT r.practice WHERE a.channel=$1 AND a.seen>now()-interval '45 seconds'
     AND (a.waiting OR r.id IS NOT NULL) AND NOT a.away GROUP BY 1`,[u.channel]);
   const daily=await tx.query<{n:number}>("SELECT count(*)::int n FROM ledger WHERE actor=$1 AND kind='ad' AND day=(now() AT TIME ZONE 'Asia/Shanghai')::date",[id]);
-  const wallet = {inventory:publicItems,stock,swap,adCount:daily.rows[0].n,adLimit:channel.ad_limit,online:tiers.map((_,i)=>counts.rows.find(c=>c.tier===i)?.n??0),materials,fortune,committedCoins:Math.max(0,u.coins-u.spendable),equipped:outfits.get(id)??{},cooldownUntil:u.cooldown&&u.cooldown.getTime()>Date.now()?u.cooldown.getTime():null,...preferred,economy,perks,signin,expiringPoints,mail,mailbox:await mailboxState(tx,id),profile,goods,fillAt,bag:Object.fromEntries(bag.rows.map(v=>[v.sku,v.qty])),popularity:Object.fromEntries(played.rows.map(v=>[v.variant,v.n])),invite,history,tasks,tiers,trusted:!!u.room && (u as Account & {trustroom:string|null}).trustroom===u.room,coins:u.coins,points:u.points,waiting:u.waiting,base:tiers[0].base,shorttickets:u.shorttickets,teamtickets:u.teamtickets,music:u.music,sound:u.sound,voice:u.voice??u.sound};
+  const wallet = {inventory:publicItems,stock,swap,adCount:daily.rows[0].n,adLimit:channel.ad_limit,online:tiers.map((_,i)=>counts.rows.find(c=>c.tier===i)?.n??0),materials,fortune,committedCoins:Math.max(0,u.coins-u.spendable),equipped:outfits.get(id)??{},cooldownUntil:u.cooldown&&u.cooldown.getTime()>Date.now()?u.cooldown.getTime():null,...preferred,economy,perks,signin,expiringPoints,mail,mailbox:await mailboxState(tx,id),profile,goods,fillAt,bag:Object.fromEntries(bag.rows.map(v=>[v.sku,v.qty])),popularity:Object.fromEntries(played.rows.map(v=>[v.variant,v.n])),invite,history,tasks,tiers,trusted:!!u.room && (u as Account & {trustroom:string|null}).trustroom===u.room,coins:u.coins,points:u.points,waiting:u.waiting,base:tiers[0].base,shorttickets:u.shorttickets,teamtickets:u.teamtickets,music:u.music,sound:u.sound,voice:u.voice??u.sound,levels:readLevels(u.audio_levels??undefined)};
   if (!r) return { ...wallet, table:null };
   const seat = r.seats.indexOf(id), g = r.game;
   const turnDeadline=g.phase==='done'?null:r.deadline.getTime();

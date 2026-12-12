@@ -1,4 +1,6 @@
 declare const wx:any, tt:any, qq:any;
+export const defaultLevels={master:100,music:100,sound:100,voice:100,muted:false};
+export type Levels=typeof defaultLevels;
 type Pack='tea'|'teaShort'|'teaRoyal'|'teaGouji'|'teaMahjong';
 type Clip={pack:Pack;file:string};
 const loop:Record<Pack,string>={tea:'lobby',teaShort:'short',teaRoyal:'long',teaGouji:'long',teaMahjong:'mahjong'};
@@ -111,6 +113,20 @@ export class AudioManager {
   private recordings=new Map<Pack,Set<string>>();
   private pending:{name:string;clip:Clip;room:string;at:number}[]=[];
   music=true;sound=true;voice=true;region='山东';voiceLocale:VoiceLocale='auto';
+  levels={...defaultLevels};
+  private weights=new WeakMap<object,number>();
+  private gain(track:'music'|'sound'|'voice'){
+    return this.levels.muted?0:this.levels.master*this.levels[track]/10000;
+  }
+  preview(levels:Levels=defaultLevels){
+    this.levels={...levels};
+    for(const ctx of this.contexts.values())ctx.volume=(this.weights.get(ctx)??0)*this.gain('sound');
+    if(this.phrase)this.phrase.volume=.76*this.gain('voice');
+    if(this.speech)this.speech.volume=.85*this.gain('voice');
+    if(!this.gain('sound')){this.pending=[];this.stopSFX();}
+    if(!this.gain('voice')){this.clearSpeech();this.clearPhrase();}
+    this.sync();
+  }
   setVoiceLocale(locale:VoiceLocale){
     if(!['auto','zh','gd','sc'].includes(locale))return;
     this.voiceLocale=locale;this.clearSpeech();this.clearPhrase();this.releasePrimed();
@@ -124,6 +140,13 @@ export class AudioManager {
     try{
       this.music=this.host.getStorageSync('leyou.music')!==false;
       this.sound=this.host.getStorageSync('leyou.sound')!==false;
+      const saved=this.host.getStorageSync('leyou.levels');
+      if(saved){
+        try{
+          const v=JSON.parse(saved);
+          if(typeof v.muted==='boolean'&&['master','music','sound','voice'].every(k=>Number.isInteger(v[k])&&v[k]>=0&&v[k]<=100))this.levels=v;
+        }catch{/* Old clients have only the three switches. */}
+      }
       const storedVoice=this.host.getStorageSync('leyou.voice');
       this.voice=typeof storedVoice==='boolean'?storedVoice:this.sound;
       const locale=this.host.getStorageSync('leyou.voiceLocale');
@@ -167,11 +190,11 @@ export class AudioManager {
   private stopEffects(){this.clearSpeech();this.clearPhrase();this.stopSFX();}
   private stopSFX(){for(const ctx of this.contexts.values())if(!ctx.paused)ctx.stop();}
   unlock(){if(!this.gesture){this.gesture=true;if(!this.enabled)this.checkContext();this.sync();}}
-  set(music:boolean,sound:boolean,voice=sound){
+  set(music:boolean,sound:boolean,voice=sound,levels=this.levels){
     this.music=music;this.sound=sound;this.voice=voice;
-    try{this.host.setStorageSync('leyou.music',music);this.host.setStorageSync('leyou.sound',sound);this.host.setStorageSync('leyou.voice',voice);}catch{/* Account settings remain available. */}
+    try{this.host.setStorageSync('leyou.music',music);this.host.setStorageSync('leyou.sound',sound);this.host.setStorageSync('leyou.voice',voice);this.host.setStorageSync('leyou.levels',JSON.stringify(levels));}catch{/* Account settings remain available. */}
     if(!sound){this.pending=[];this.stopSFX();}
-    if(!voice){this.clearSpeech();this.clearPhrase();}this.sync();
+    if(!voice){this.clearSpeech();this.clearPhrase();}this.preview(levels);
   }
   scene(table:any,modal:string){
     const mode=packFor(table),room=table?.id||'',finished=table?.phase==='done';
@@ -269,11 +292,11 @@ export class AudioManager {
   private sync(){
     const path=this.musicPack+'/'+loop[this.musicPack]+'.mp3';
     if(this.bg&&this.bgPath!==path){this.bg.destroy();this.bg=null;this.bgPath='';this.bgPlaying=false;}
-    if(this.renderSuspended||!this.enabled||!this.gesture||!this.music||!this.foreground||this.interrupted||!this.packs.has(this.musicPack)){
+    if(this.renderSuspended||!this.enabled||!this.gesture||!this.music||!this.gain('music')||!this.foreground||this.interrupted||!this.packs.has(this.musicPack)){
       this.pauseMusic();return;
     }
     if(!this.bg){this.bg=this.source(path);this.bgPath=path;this.bg.loop=true;}
-    this.bg.volume=this.duck ? .075 : .30;if(!this.bgPlaying){this.bgPlaying=true;this.start(this.bg);}
+    this.bg.volume=(this.duck ? .075 : .30)*this.gain('music');if(!this.bgPlaying){this.bgPlaying=true;this.start(this.bg);}
   }
   private clip(name:string,pack=this.mode):Clip{
     const team=pack==='teaRoyal'||pack==='teaGouji';
@@ -318,8 +341,8 @@ export class AudioManager {
     return this.contexts.get(path);
   }
   private audible(){return !this.renderSuspended&&this.enabled&&this.gesture&&this.foreground&&!this.interrupted&&!this.disposed;}
-  private canSound(){return this.audible()&&this.sound;}
-  private canSpeak(){return this.audible()&&this.voice;}
+  private canSound(){return this.audible()&&this.sound&&this.gain('sound')>0;}
+  private canSpeak(){return this.audible()&&this.voice&&this.gain('voice')>0;}
   playSFX(name:string){
     if(name==='slide'&&(this.mode==='tea'||this.mode==='teaMahjong'))return;
     this.cue(name);
@@ -369,7 +392,7 @@ export class AudioManager {
     const path=clip.pack+'/'+clip.file,primed=this.primed.get(path);
     if(primed){this.primed.delete(path);primed.failed=failed;ctx=primed.ctx;}
     else ctx=this.source(path,failed);
-    this.speech=ctx;ctx.volume=.85;
+    this.speech=ctx;ctx.volume=.85*this.gain('voice');
     ctx.onEnded?.(finish);
     this.voiceWatchdog=setTimeout(finish,7000);this.start(ctx);
   }
@@ -401,7 +424,7 @@ export class AudioManager {
       this.clearPhrase();
     };
     const ctx=this.source(clip.pack+'/'+clip.file,finish);
-    this.phrase=ctx;ctx.volume=.76;ctx.onEnded?.(finish);this.start(ctx);
+    this.phrase=ctx;ctx.volume=.76*this.gain('voice');ctx.onEnded?.(finish);this.start(ctx);
   }
   cue(name:string){
     if(name.startsWith('vo-')||name.startsWith('say-')){this.playPhrase(name);return;}
@@ -419,7 +442,8 @@ export class AudioManager {
   private play(name:string,clip:Clip){
     const ctx=this.effect(clip);
     if(!ctx.paused)ctx.stop();
-    ctx.volume=(name==='tick'||name==='urgent-tick')?.27:name==='select'||name==='flight'?.43:.69;
+    const weight=(name==='tick'||name==='urgent-tick')?.27:name==='select'||name==='flight'?.43:.69;
+    this.weights.set(ctx,weight);ctx.volume=weight*this.gain('sound');
     this.start(ctx);
   }
   private releasePrimed(){for(const p of this.primed.values())p.ctx.destroy();this.primed.clear();}

@@ -24,7 +24,7 @@ test('正式微信登录按微信身份恢复同一存档，拒绝模拟凭据�
   const address=exchange.address();assert.ok(address&&typeof address==='object');
   const cwd=await mkdtemp(join(tmpdir(),'leyou-wechat-'));
   const child=spawn(process.execPath,[resolve('server/local.ts')],{cwd,windowsHide:true,stdio:['ignore','pipe','pipe'],
-    env:{...process.env,OPS_CENTRAL:'1',OPS_PORT:String(address.port),LEYOU_LOCAL_PORT:'0',LEYOU_TEST_PROFILE:'adult'}});
+    env:{...process.env,LEYOU_IDENTITY_URL:'',LEYOU_IDENTITY_KEY:'',LEYOU_LOCAL_DB:join(cwd,'db'),OPS_CENTRAL:'1',OPS_PORT:String(address.port),LEYOU_LOCAL_PORT:'0',LEYOU_TEST_PROFILE:'adult'}});
   const exited=once(child,'exit');
   t.after(async()=>{if(child.exitCode===null)child.kill();await exited;await rm(cwd,{recursive:true,force:true,maxRetries:5,retryDelay:150});});
   const base=await new Promise<string>((ok,fail)=>{
@@ -50,6 +50,9 @@ test('正式微信登录按微信身份恢复同一存档，拒绝模拟凭据�
   assert.equal((await act({kind:'profile',gender:'保密',avatar:'guest2',region:'山东',name:'测试茶友'},a)).status,200);
   assert.equal((await act({kind:'practice'},a)).data.error,'请先完成实名认证');
   assert.equal((await api('/session/device',{},a)).status,404);
+  assert.equal((await api('/session/verify',{code:'first'},a)).status,503);
+  assert.equal((await api('/login',{code:'first',channel:'qq'})).status,503);
+  assert.equal((await api('/state',undefined,a)).data.profile.verified,false);
   const b=(await api('/login',{code:'fresh'})).data.token;
   assert.notEqual(a,b);assert.equal((await api('/state',undefined,a)).status,401);
   const saved=(await api('/state',undefined,b)).data;

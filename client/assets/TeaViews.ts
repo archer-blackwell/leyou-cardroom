@@ -1,4 +1,4 @@
-import {tween,UIOpacity} from 'cc';
+import {Label,tween,UIOpacity} from 'cc';
 import {Surface,green,ink,card,paper} from './Surface';
 import {platform,touristPreview,privacyText,termsText} from './Host';
 export const gameNames=['斗地主','跑得快','够级','保皇','血战到底','推倒胡','五子棋','象棋','跳棋'];
@@ -18,15 +18,21 @@ export function gate(u:Surface,w:number,h:number,bottom:number,stage:string,agre
   const title=({login:'请入茶座',identity:'实名认证',agreement:'用户协议',privacy:'隐私政策',loading:'准备茶座'} as Record<string,string>)[stage];
   u.left(title||'连接牌桌',x+18,y+27,pw-36,38,25);
   if(stage==='login'){
-    u.left(notice||'选择当前平台账号入座',x+18,y+66,pw-36,30,15,quiet);
-    u.button(platform().name+(touristPreview()?'试玩登录':'登录'),x+18,y+106,pw-36,49,login);
-    const prefix='登录即代表同意',one='《用户协议》',and='与',two='《隐私政策》';
-    const size=12,parts=[prefix,one,and,two],start=(w-parts.join('').length*size)/2;
-    let pos=start;
+    u.left(notice||(agreed?'选择当前平台账号入座':'请先阅读并勾选下方协议'),x+18,y+66,pw-36,30,15,quiet);
+    u.button(platform().name+(touristPreview()?'试玩登录':'登录'),x+18,y+106,pw-36,49,login,green,'#FFFFFF','',19,!agreed);
+    const size=14,parts=['我已阅读并同意','《用户协议》','与','《隐私政策》'];
+    const widths=parts.map(text=>text.length*size+8);
+    let pos=(w-widths.reduce((a,b)=>a+b)-32)/2;
+    const click=u.hit('同意协议',pos-10,y+162,42+widths[0],46,toggle);
+    u.box('勾选框',pos,y+174,22,22,agreed?green:'#F8EFDB','#986F3F',5,true).setParent(click,true);
+    if(agreed)u.label('✓',pos,y+172,22,25,18,'#FFF8E6').setParent(click,true);
+    pos+=32;
     for(const [i,text] of parts.entries()){
-      const width=text.length*size;
-      const label=u.label(text,pos,y+163,width,44,size,'#626961');
-      if(i===1||i===3){const link=u.hit(text,pos,y+163,width,44,()=>doc(i===1?'agreement':'privacy'));label.setParent(link,true);}
+      const width=widths[i],link=i===1||i===3;
+      const label=u.label(text,pos,y+163,width,44,size,link?green:'#626961');
+      label.getComponent(Label)!.enableWrapText=false;
+      if(link)label.setParent(u.hit(text,pos,y+163,width,44,()=>doc(i===1?'agreement':'privacy')),true);
+      else if(i===0)label.setParent(click,true);
       pos+=width;
     }
   }else if(stage==='agreement'||stage==='privacy'){
