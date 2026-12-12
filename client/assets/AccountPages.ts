@@ -1,4 +1,5 @@
-import {BlockInputEvents,Sprite,tween} from 'cc';
+import {fastStart} from './TeaViews';
+import {BlockInputEvents,Node,Sprite,tween} from 'cc';
 import {Surface,ink,green} from './Surface';
 import {groupAt,reveal} from './TeaMotion';
 import {viewport} from './HallLetters';
@@ -29,7 +30,7 @@ interface PersonalView {
   voiceLocale:string;animatedSwitch:AudioKey|'';tier:number;chosen:string;
   open(s:string):void;dismiss():void;toggleAudio(k:AudioKey):void;chooseVoice(l:Locale):void;
   refreshForm():void;uploadPhoto():void;saveProfile():void;loadRecords(page:number):void;
-  logout():void;sendSupport():void;enter():void;draw():void;
+  logout():void;sendSupport():void;enter(ticket?:boolean):void;draw():void;
 }
 export function personalPage(v:PersonalView,entering:boolean){
   const {ui:u,w,h,top,bottom,modal}=v,end=h-bottom,side=Math.max(16,Math.round(w*.05)),inner=w-2*side;
@@ -103,28 +104,35 @@ export function personalPage(v:PersonalView,entering:boolean){
   if(entering)reveal(root,18,0,.22);
 }
 export function tierSheet(v:PersonalView,entering:boolean){
-  const {ui:u,w,h,bottom}=v,end=h-bottom,hh=Math.min(270,end-v.top-4),y=end-hh;
-  const mask=u.dim(w,h,()=>v.dismiss()),start=u.root.children.length;
-  u.drawerPanel(y,w,h);
-  u.box('提梁',w/2-20,y+8,40,3,'#A79168','',2);
-  u.left('选择场次',19,y+19,w-90,37,24);
-  u.close(w-62,y+13,()=>v.dismiss());
-  const pad=14,gap=7,cw=(w-2*pad-2*gap)/3,cy=y+71,ch=Math.min(169,end-cy-13);
-  v.data.tiers.forEach((t:any,i:number)=>{
-    const x=pad+i*(cw+gap),hit=u.hit(t.name,x,cy,cw,ch,()=>{v.tier=i;v.enter();});
-    u.box('场次牌',x,cy,cw,ch,['#E3ECD9','#E3ECE7','#F3E5BF'][i],['#96A783','#91AAA1','#C0A36D'][i],9,true).setParent(hit,true);
-    const size=Math.min(48,cw*.46,ch*.3),icon=u.icon(i?'ingot':'leaf',x+(cw-size)/2,cy+8,size,size);
-    if(i===1){const sprite=icon.getComponent(Sprite);if(sprite)sprite.grayscale=true;}
-    icon.setParent(hit,true);
-    u.label(t.name,x+2,cy+9+size,cw-4,32,19).setParent(hit,true);
-    u.box('分隔',x+11,cy+ch-59,cw-22,1,'#ADAC8C','',0).setParent(hit,true);
-    u.label('底注 '+t.base+' 元宝',x+1,cy+ch-55,cw-2,24,15).setParent(hit,true);
-    u.label('本金 ≥ '+t.minimum,x+1,cy+ch-31,cw-2,24,15,'#4E6155').setParent(hit,true);
+  const {ui:u,w,h,top,bottom,data:d}=v,end=h-bottom;
+  u.photo('lake',-u.edge,0,w+2*u.edge,h);
+  const mask=u.dim(w,h),start=u.root.children.length;
+  const ch=end-top-128,cw=Math.min(w*.232,ch*.686),gap=Math.min(23,(w-4*cw)/5);
+  const sx=(w-4*cw-gap*3)/2,cy=top+57;
+  u.left(v.chosen+'  ·  选择茶席',sx,top,w-sx*2-50,46,26,'#FFF2CB');
+  u.close(w-sx-44,top,()=>v.dismiss());
+  const selected=v.tier,cards:Node[]=[];
+  d.tiers.forEach((t:any,i:number)=>{
+    const x=sx+i*(cw+gap),y=cy-(selected===i?7:0);
+    const hit=u.hit(t.name,x,y,cw,ch,()=>{if(v.tier===i)v.enter();else{v.tier=i;v.draw();}});
+    if(selected===i)u.icon('rays',x-22,y-20,cw+44,ch+44).setParent(hit,true);
+    u.photo('tier-'+i,x+4,y+3,cw-8,ch-6,.5).setParent(hit,true);
+    u.box('席签',x+4,y+ch*.46,cw-8,ch*.54-3,['#063B32CB','#3F220ECC','#591411C9','#241437CF'][i],'',6).setParent(hit,true);
+    u.skin('gold-frame',x-5,y-5,cw+10,ch+10).setParent(hit,true);
+    u.label(t.name,x+6,y+ch*.46,cw-12,ch*.115,23,'#FFF0BF').setParent(hit,true);
+    u.label('底分',x,y+ch*.565,cw,ch*.08,14,'#FFF2D3').setParent(hit,true);
+    u.label(String(t.base),x+6,y+ch*.63,cw-12,ch*.17,43,'#FFDD76').setParent(hit,true);
+    u.label('本金 ≥ '+t.minimum+' 元宝',x+9,y+ch*.80,cw-18,ch*.078,15,'#FFF5DE').setParent(hit,true);
+    u.label((d.online?.[i]??0)+' 人在线'+(t.fee?' · 台费 '+t.fee:''),x+8,y+ch*.88,cw-16,ch*.075,14,'#E7D8B5').setParent(hit,true);
+    if(entering||selected===i)cards.push(hit);
   });
-  const sheet=groupAt(u.root,u.root.children.slice(start),w/2,y+hh/2);
-  if(entering){
-    const rest=sheet.position.clone();sheet.setPosition(rest.x,rest.y-40);
-    tween(sheet).to(.24,{position:rest},{easing:'sineOut'}).start();
-  }
+  const team=['保皇','够级'].includes(v.chosen);
+  u.left('持有 '+d.coins+' 元宝'+(team?'   团队券 × '+d.teamtickets:''),sx,end-58,232,48,17,'#FFF3CE');
+  const high=selected===2&&d.bag?.['high-ticket'];
+  if(high||!team&&d.shorttickets)u.button(high?'使用高级场券':'使用普通场次券',w-sx-398,end-59,166,48,()=>v.enter(true),'rice',ink,'',16);
+  fastStart(u,w-sx-218,end-61,218,()=>v.enter());
+  const sheet=groupAt(u.root,u.root.children.slice(start),w/2,h/2);
+  cards.forEach(card=>reveal(card,0,-14,.25));
+  if(entering)reveal(sheet,24,0,.25);
   return {mask,sheet};
 }

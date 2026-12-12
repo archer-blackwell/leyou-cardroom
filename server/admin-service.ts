@@ -1,3 +1,4 @@
+import {coinRewards,deduct,expireStock,inventory,library,saveLibrary,type Library} from './inventory.ts';
 import {readMaterials,saveMaterials,materialSlots} from './materials.ts';
 import {notifyAllRooms} from './room-watch.ts';
 import {venueConfig,saveVenueConfig,type VenueConfig} from './venue-config.ts';
@@ -14,8 +15,8 @@ import {checkAccess,type AgeProfile} from './access.ts';
 import {channels,mailId} from './admin-economy.ts';
 
 const grants={
-  super:['support','refer','resolve','policy','savePolicy','metrics','export','players','detail','limits','popups','popup','deletePopup','mailbox','logs','ban','campaigns','campaign','mail','configure','venue','saveVenue','materials','saveMaterials','orders'],
-  operations:['support','refer','resolve','popups','popup','deletePopup','mailbox','metrics','players','detail','limits','campaigns','campaign','mail','configure','venue','saveVenue','materials','saveMaterials','orders'],
+  super:['inventoryConfig','inventory','deductItem','saveInventory','support','refer','resolve','policy','savePolicy','metrics','export','players','detail','limits','popups','popup','deletePopup','mailbox','logs','ban','campaigns','campaign','mail','configure','venue','saveVenue','materials','saveMaterials','orders'],
+  operations:['inventoryConfig','inventory','saveInventory','support','refer','resolve','popups','popup','deletePopup','mailbox','metrics','players','detail','limits','campaigns','campaign','mail','configure','venue','saveVenue','materials','saveMaterials','orders'],
   service:['support','refer','players','detail'],
   finance:['audit','metrics','export','orders'],
 } as const;
@@ -66,6 +67,14 @@ export async function adminRead(db:PGlite,staff:Staff,action:string,q=new URLSea
       const slots=materialSlots.map(s=>s.group==='skins'?{...s,label:catalog.find(c=>c.sku===s.key)?.name??s.label}:s);
       return {config:await readMaterials(tx),slots};
     }
+    if(action==='inventoryConfig')return library(tx);
+    if(action==='inventory'){
+      const target=field(q.get('uid'),9).toUpperCase();
+      const {rows}=await tx.query<{id:string}>(`SELECT a.id FROM accounts a WHERE ${uid}=$1`,[target]);
+      if(rows.length!==1)throw new AdminError(404,'请核对玩家编号');
+      await expireStock(tx,rows[0].id);
+      return {uid:target,items:await inventory(tx,rows[0].id,await library(tx))};
+    }
     if(action==='venue')return venueConfig(tx);
     if(action==='limits'){
       const settings=(await tx.query<any>('SELECT * FROM channel_limits ORDER BY channel')).rows;
@@ -109,25 +118,53 @@ function accessLabel(age:AgeProfile,banned:boolean){
   try{checkAccess(age,'move');return '未成年 · 可游玩';}catch{return '未成年 · 限制时段';}
 }
 function validDays(n:unknown){const days=integer(n??7,365);if(!days)throw new AdminError(400,'请填写有效天数');return days;}
-function validatedItems(input:Record<string,unknown>,coins:boolean){
+async function validatedItems(tx:Transaction,input:Record<string,unknown>,coins:boolean){
   if(input.coins)throw new AdminError(400,'元宝发放须经工单审批');
-  try{return attachments(input.attachments??[],coins);}catch(e){throw new AdminError(400,(e as Error).message);}
+  const catalog=(await library(tx)).items;
+  try{
+    const items=attachments(input.attachments??[],coins,catalog.map(x=>x.sku));
+    const coinItems=coinRewards(catalog),needsPassword=items.some(a=>coinItems.has(a.type));
+    if(needsPassword&&!coins)throw Error('含元宝的礼包仅可由超管通过邮件发放');
+    return {items,needsPassword};
+  }catch(e){throw new AdminError(400,(e as Error).message);}
 }
 export async function adminWrite(db:PGlite,staff:Staff,input:Record<string,unknown>){
   const action=field(input.action,20),key=field(input.key,80);
   allow(staff,action);
-  if(!['configure','saveVenue','saveMaterials','campaign','ban','mail','popup','deletePopup','savePolicy','refer','resolve'].includes(action))throw new AdminError(400,'操作类型无效');
+  if(!['saveInventory','deductItem','configure','saveVenue','saveMaterials','campaign','ban','mail','popup','deletePopup','savePolicy','refer','resolve'].includes(action))throw new AdminError(400,'操作类型无效');
   let materialsChanged=false;
   const result=await staffTransaction(db,async tx=>{
     await checkSession(tx,staff,action);
     const {password:_password,cover,...auditable}=input;
-    const safeInput={...auditable,...(typeof cover==='string'?{coverHash:createHash('sha256').update(cover).digest('hex')}:{})};
+    const safeInput={...auditable,action,key,reason:typeof input.reason==='string'?input.reason.trim():input.reason,...(typeof cover==='string'?{coverHash:createHash('sha256').update(cover).digest('hex')}:{})};
     const {rows}=await tx.query<{same:boolean}>('SELECT operation @> $3::jsonb AND operation-$4 = $3::jsonb AS same FROM admin_audit WHERE actor=$1 AND request=$2',[staff.id,key,JSON.stringify(safeInput),'verification']);
     if(rows.length){if(!rows[0].same)throw new AdminError(409,'操作编号已用于其他请求');return {ok:true};}
     if(action==='deletePopup'&&(input.id==='first'||input.id==='signin'))throw new AdminError(400,'系统基础弹窗不可删除，仅可停用');
     const reason=field(input.reason,200);
     const meta:{uid?:string;amount?:number;verification?:string}={};
-    if(action==='refer'){
+    if(action==='saveInventory'){
+      let needsPassword:boolean;
+      try{needsPassword=await saveLibrary(tx,input.config as Library);}catch(e){throw new AdminError(400,(e as Error).message);}
+      if(needsPassword){
+        if(staff.role!=='super')throw new AdminError(403,'含元宝的奖励池只能由超管修改');
+        await verifyStaffPassword(tx,staff,input.password);
+        meta.verification='密码';
+      }
+    }else if(action==='deductItem'){
+      if(staff.role!=='super')throw new AdminError(403,'仅超管可扣除道具');
+      await verifyStaffPassword(tx,staff,input.password);
+      const target=field(input.uid,9).toUpperCase(),sku=field(input.sku,48),qty=integer(input.qty,10000);
+      const {rows}=await tx.query<{id:string}>(`SELECT a.id FROM accounts a WHERE ${uid}=$1 FOR UPDATE`,[target]);
+      if(rows.length!==1)throw new AdminError(404,'请核对玩家编号');
+      if(!(await library(tx)).items.some(i=>i.sku===sku))throw new AdminError(400,'请核对道具编号');
+      const id=rows[0].id;
+      await expireStock(tx,id);
+      try{await deduct(tx,id,sku,qty);}catch(e){throw new AdminError(400,(e as Error).message);}
+      if(sku==='teamticket'||sku==='shortticket'){
+        await tx.query("INSERT INTO ledger(actor,kind,ref,coins,tickets,teamtickets) VALUES($1,'item-deduct',$2,0,$3,$4)",[id,mailId(),sku==='shortticket'?-qty:0,sku==='teamticket'?-qty:0]);
+      }
+      meta.uid=target;meta.verification='密码';
+    }else if(action==='refer'){
       const target=field(input.uid,9).toUpperCase(),body=field(input.body,300);
       if(!(await tx.query(`INSERT INTO service_notes(id,actor,author,body) SELECT $1,a.id,$2,$3 FROM accounts a WHERE ${uid}=$4 RETURNING id`,[mailId(),staff.id,body,target])).rows.length)throw new AdminError(404,'玩家不存在');
     }else if(action==='resolve'){
@@ -155,13 +192,16 @@ export async function adminWrite(db:PGlite,staff:Staff,input:Record<string,unkno
     }else if(action==='campaign'){
       const starts=during(field(input.starts,50)),ends=during(field(input.ends,50));
       if(ends<=starts)throw new AdminError(400,'结束时间应晚于开始时间');
-      const items=validatedItems(input,false);
+      const {items}=await validatedItems(tx,input,false);
       await tx.query('INSERT INTO campaigns(id,channel,starts,ends,title,body,coins,sender,attachments,valid_days) VALUES($1,$2,$3,$4,$5,$6,0,$7,$8,$9)',
         [mailId(),channel(input.channel),starts,ends,field(input.title,40),field(input.body,300),field(input.sender||'乐悠茶馆',30),JSON.stringify(items),validDays(input.validDays)]);
     }else if(action==='mail'){
-      const items=validatedItems(input,staff.role==='super'),scope=input.scope||'uid',who=field(input.uid||input.player||'',80,false);
+      const {items,needsPassword}=await validatedItems(tx,input,staff.role==='super'),scope=input.scope||'uid',who=field(input.uid||input.player||'',80,false);
       if(!['uid','all','channel'].includes(String(scope))||scope==='uid'&&!who)throw new AdminError(400,'请选择收件人');
-      if(items.some(a=>a.type==='coins'))await verifyStaffPassword(tx,staff,input.password);
+      if(needsPassword){
+        await verifyStaffPassword(tx,staff,input.password);
+        meta.verification='密码';
+      }
       let recipient=who;
       if(scope==='uid'){
         const {rows}=await tx.query<{id:string;uid:string}>(`SELECT a.id,${uid} uid FROM accounts a WHERE a.id=$1 OR ${uid}=upper($1) LIMIT 2`,[who]);
@@ -174,7 +214,7 @@ export async function adminWrite(db:PGlite,staff:Staff,input:Record<string,unkno
         WHERE $7='all' OR ($7='channel' AND a.channel=$8) OR ($7='uid' AND a.id=$9) RETURNING id`,
         [mailId(),field(input.title,40),field(input.body,500),field(input.sender||'乐悠茶馆',30),JSON.stringify(items),validDays(input.validDays),scope,ch,recipient,items.some(i=>i.type==='coins')]);
       if(items.some(i=>i.type==='coins')){
-        meta.verification='密码';meta.amount=items.filter(i=>i.type==='coins').reduce((n,i)=>n+i.qty,0)*recipients.rows.length;
+        meta.amount=items.filter(i=>i.type==='coins').reduce((n,i)=>n+i.qty,0)*recipients.rows.length;
       }
 
       if(!recipients.rows.length)throw new AdminError(400,'没有符合条件的收件人');

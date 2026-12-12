@@ -17,7 +17,7 @@ export function pref(key:string, value?:string):string {
   return preferences.get(key)!;
 }
 export function request(path:string,data?:any):Promise<any> {
-  if(!origin)return Promise.reject(Error('游戏服务地址未配置，请重新编译微信工程'));
+  if(!origin)return Promise.reject(Error('网络开小差了，点击重试'));
   const sent=Date.now();
   return new Promise((resolve,reject)=>wx.request({url:origin+path,method:data?'POST':'GET',data,
     header:{Authorization:'Bearer '+token},
@@ -37,7 +37,7 @@ function readable(msg:unknown){
   return msg.replace('本地补给额度已用完','今日补给已领完').replace('模拟礼包','体验礼包').replace('未成年测试账号','青少年账号').replace('当前测试身份','当前账号');
 }
 export async function connect(){
-  if(!origin)throw Error('游戏服务地址未配置，请重新编译微信工程');
+  if(!origin)throw Error('网络开小差了，点击重试');
   token=pref(sessionKey);
   if(token){ try {return await snapshot();} catch(e){if((e as Error).message!=='请重新登录') throw e;} }
   token='';
@@ -86,7 +86,7 @@ export async function uploadPortrait(path:string):Promise<string>{
   const url=canvas.toDataURL('image/jpeg',.86);return uploadAvatarBytes(url.slice(url.indexOf(',')+1));
 }
 export function uploadAvatarBytes(encoded:string):Promise<string>{
-  if(!origin)return Promise.reject(Error('游戏服务地址未配置，请重新编译微信工程'));
+  if(!origin)return Promise.reject(Error('网络开小差了，点击重试'));
   const data=wx.base64ToArrayBuffer(encoded);
   return new Promise((ok,fail)=>wx.request({url:origin+'/avatar',method:'POST',data,header:{Authorization:'Bearer '+token,'Content-Type':'image/jpeg'},success:(r:any)=>r.statusCode===200?ok(r.data.avatar):fail(Error(readable(r.data?.error))),fail:()=>fail(Error(network))}));
 }

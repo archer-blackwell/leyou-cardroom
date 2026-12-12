@@ -4,7 +4,7 @@ type Slot='frame'|'back'|'bubble'|'effect'|'board';
 type Outfit=Partial<Record<Slot,string>>;
 const slots=new Map<string,Slot>([
   ['frame','frame'],['first-frame','frame'],['rich-frame','frame'],
-  ['wood-board','board'],['marble-board','board'],
+  ['porcelain-board','board'],['wood-board','board'],['marble-board','board'],
   ['back','back'],['royal-back','back'],['bubble','bubble'],['vip-bubble','bubble'],['play-effect','effect'],
 ]);
 

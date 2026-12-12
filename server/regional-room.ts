@@ -1,3 +1,4 @@
+import {openingDeal} from './use-stock.ts';
 import {captureTrustRules,trustPayout} from './trustee.ts';
 import { randomUUID } from 'node:crypto';
 import type { Transaction } from '@electric-sql/pglite';
@@ -25,7 +26,7 @@ export async function arrange(tx:Transaction, id:string, variant:string, practic
 export async function startRegional(tx:Transaction,players:RegionalUser[],variant:string,practice:boolean,level:Venue,tier:number,social=false,turnSeconds=15){
   const {base,minimum,fee:tableFee}=level;
   const charged:number[]=[];
-  const g=regionalDeal(variant),rid=randomUUID();
+  const g=variant==='跑得快'?await openingDeal(tx,players.map(p=>p.id),()=>regionalDeal(variant)):regionalDeal(variant),rid=randomUUID();
   const seats=g.hands.map((_,i)=>players[i]?.id || 'bot'+i),opening:number[]=[];
   if(variant==='够级'&&players[0].lastgouji&&players.every(p=>p.lastgouji===players[0].lastgouji)){
     const prev=(await tx.query<{seats:string[];game:Regional}>('SELECT seats,game FROM rooms WHERE id=$1',[players[0].lastgouji])).rows[0];

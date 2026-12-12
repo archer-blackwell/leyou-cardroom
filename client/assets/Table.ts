@@ -1,10 +1,13 @@
+import {welfare,gapPanel,friendPanel,posterPanel} from './TeaWelfare';
+import {Packages} from './Packages';
+import {design,fit,safeRoot} from './Landscape';
 import {personalPages,personalPage,tierSheet,type AudioKey,type Locale} from './AccountPages';
 import {grantedProfile,platformPortrait,choosePortrait,type Draft} from './Profile';
-import { _decorator, Canvas, Component, director, Director, game, Game, input, Input, Node, ResolutionPolicy, view, tween, UIOpacity, Sprite, Color, Vec3, Tween } from 'cc';
+import { _decorator, Canvas, Component, Label, director, Director, game, Game, input, Input, Node, view, tween, UIOpacity, Sprite, Color, Vec3, Tween } from 'cc';
 import {watchCanvas} from './CanvasRecovery';
 import { AudioManager } from './Sound';
 import {TableSpeech,type SeatPhrase} from './TableSpeech';
-import {teaPhrases,findTeaPhrase} from './TeaPhrases';
+import {findTeaPhrase} from './TeaPhrases';
 import {flyAttachments,inboxView,type Attachment,type Letter} from './HallLetters';
 import { act, actionKey, logoutSession, connect, pref, snapshot,request } from './Api';
 import { Surface, green, ink, paper, card, washTint } from './Surface';
@@ -16,9 +19,9 @@ import {deskOrder,feedback} from './PlayFeedback';
 import {legalSelection,patterns} from './CardRules';
 import {face,pip,printedRank} from './Hand';
 import {groupAt,popup,reveal,TableMotion} from './TeaMotion';
-import {paperDrawers,slideSheet,cardRules} from './TeaSheets';
+import {paperDrawers,slideSheet,cardRules,phraseSheet} from './TeaSheets';
 import {BoardTable,boardNames,boardRules} from './BoardTable';
-import {matchingView,hallGuide} from './MatchView';
+import {matchingView,hallGuide,pouring} from './MatchView';
 import {shopScreen,signDrawer,purchaseSheet,firstTeaGift} from './TeaCommerce';
 import {gate,hall,nav} from './TeaViews';
 import {platform,sandbox} from './Host';
@@ -89,21 +92,42 @@ class LeyouTable extends Component {
     this.home=false;this.tab='首页';this.inboxOpen=false;this.notice='';this.pendingPopups=[];this.nextPopup=null;
     this.launchId=actionKey();this.draw();
   }
+  private packages=new Packages(this);
+  private transition='';
+  async switchTab(name:string){
+    if(this.transition)return;
+    const next=()=>{this.tab=name;this.page=0;this.notice='';this.modal='';this.draw();};
+    const pack=({'麻将':'血战到底','棋类':'五子棋','积分':'商城'} as Record<string,string>)[name];
+    if(!pack){next();return;}
+    this.transition=pack;this.draw();
+    const layer=this.ui.layers.get('分包准备');
+    const label=layer?.getChildByName('0%')?.getComponent(Label);
+    const progress=(n:number)=>{if(label?.isValid)label.string=n+'%';};
+    const wait=(n:number)=>new Promise<void>(ok=>this.scheduleOnce(()=>ok(),n));
+    try{
+      const skin=name==='积分'?'button-jade':name==='棋类'?'tile-gomoku':'game4';
+      await Surface.art(skin);progress(35);
+      await Promise.all([wait(.16),name==='积分'?snapshot().then(d=>{this.data=d;}):Promise.race([this.audio.prewarm(pack),wait(2)])]);
+      progress(100);await wait(.18);this.transition='';next();
+    }catch{this.transition='';this.toast('网络开小差了，点击重试');}
+  }
   pickGame(name:string){
     if(this.chosen!==name)this.tier=0;
     this.chosen=name;
     if(name==='斗地主'&&this.guideLobby){
       this.guideLobby=false;pref('tea.hallGuide.'+this.data.profile.number,'1');
     }
-    this.enter(false,true);
+    this.open('tier');
   }
   open(name:string){
     if(name==='recharge'&&!sandbox){wx.showToast({title:'充值暂未开放',icon:'none'});return;}
     if(name==='wardrobe'){this.shopPage='外观';this.open('shop');return;}
     if(name==='mail'){this.inboxOpen=true;this.modal='';this.letter=undefined;this.mailFlight=undefined;this.mailRows=this.data.mail||[];this.listOffset=0;this.mailBlock=0;void this.fetchLetters(0);return;}
-    if(name==='shop'){this.tab='积分';this.modal='';this.notice='';this.page=0;this.home=true;this.draw();return;}
+    if(name==='shop'){this.modal='';this.home=true;void this.switchTab('积分');return;}
+    if(name==='bag'){this.home=true;this.modal='';this.packages.open();return;}
+    if(name==='fuel'){this.fuel();return;}
 
-    this.offset=0;this.notice='';if(name!=='purchase')this.page=0;
+    this.offset=0;this.notice='';if(name==='signin')this.item='';if(name!=='purchase')this.page=0;
     if(name==='history'){this.modal=name;this.records=[];this.recordPage=0;this.recordsMore=false;void this.loadRecords(0);return;}
     if(name==='profile'){
       const p=this.data.profile;
@@ -124,7 +148,7 @@ class LeyouTable extends Component {
     this.enter(false,true);
   }
   private stopCanvasWatch?:()=>void;
-  private windowWidth=375;private statusTop=20;private capsuleLeft=0;private insetTop=47;private insetBottom=8;
+  private windowWidth=375;private statusTop=20;private capsuleLeft=0;private windowInfo:any={windowWidth:960,windowHeight:540};private capsule:any;
   private recovering=false;
   private transportDown=false;
   private actionUntil=0;
@@ -164,7 +188,7 @@ class LeyouTable extends Component {
   private lastBalance?:number; private lastSettled='';
   start(){
     this.resize();wx.onWindowResize?.(this.onResize);view.on('canvas-resize',this.onCanvasResize,this);
-    const root=new Node('牌室');this.node.addChild(root);this.ui=new Surface(root);this.ui.onClick=()=>{this.audio.unlock();this.audio.cue('select');};this.effectsRoot=new Node('桌面动效');this.node.addChild(this.effectsRoot);this.effects=new TableMotion(this.effectsRoot,()=>this.ui.layers.get('出牌区'));
+    const root=new Node('牌室');this.node.addChild(root);safeRoot(root);this.ui=new Surface(root);this.ui.onClick=()=>{this.audio.unlock();this.audio.cue('select');};this.effectsRoot=new Node('桌面动效');this.node.addChild(this.effectsRoot);this.effects=new TableMotion(this.effectsRoot,()=>this.ui.layers.get('出牌区'));
     this.ui.onClockTick=(deadline,sec)=>{const id=deadline+':'+sec;if(this.stage==='ready'&&!this.modal&&this.calledTick!==id){this.calledTick=id;this.audio.cue('urgent-tick');}};
     this.region=pref('leyou.region') || '山东';
     this.audio.init();input.on(Input.EventType.TOUCH_START,this.onTouch);
@@ -184,13 +208,13 @@ class LeyouTable extends Component {
       const info=wx.getWindowInfo?.()||wx.getSystemInfoSync();
       if(info.windowWidth>0&&info.windowHeight>0){
         this.windowWidth=info.windowWidth;
-        this.insetBottom=Math.max(0,info.windowHeight-(info.safeArea?.bottom||info.windowHeight));
+        this.windowInfo=info;
         const capsule=wx.getMenuButtonBoundingClientRect?.();
         this.statusTop=info.safeArea?.top??0;this.capsuleLeft=capsule?.bottom?(capsule.left??this.windowWidth-100):this.windowWidth;
-        this.insetTop=Math.max(capsule?.bottom||0,this.statusTop);
+        this.capsule=capsule;
       }
     }catch{/* Keep the last valid safe area during platform interruptions. */}
-    view.setDesignResolutionSize(Math.min(this.windowWidth,430),720,ResolutionPolicy.FIXED_WIDTH);
+    design(this.windowInfo);
   }
   private onCanvasResize=()=>{if(this.ui)this.scheduleOnce(this.redrawAfterResize,0);};
   private redrawAfterResize=()=>this.draw();
@@ -199,7 +223,7 @@ class LeyouTable extends Component {
     this.stage='loading';this.notice='';this.draw();
     try{
       await this.ui.prepare(n=>{this.progress=n;});
-      this.ui.font=wx.loadFont?.('teaPrint/tea-body.ttf')||'sans-serif';this.assetsReady=true;
+      this.ui.font=wx.loadFont?.('teaPrint/tea-body.ttf')||'TeaBody';this.assetsReady=true;
       this.agreed=pref('tea.consent.v1')==='yes';
       if(this.agreed&&pref('leyou.signedOut')!=='1')await this.load();else{this.stage='login';this.draw();}
       const opacity=this.ui.root.getComponent(UIOpacity)||this.ui.root.addComponent(UIOpacity);
@@ -257,7 +281,7 @@ class LeyouTable extends Component {
     const seq=++this.mailEpoch;this.mailBusy=true;this.notice='';this.draw();
     try{
       const box=await request('/hall/letters',{page:block});if(seq!==this.mailEpoch)return;
-      this.mailBlock=block;this.mailRows=box.mail;this.data.mailbox=box.mailbox;
+      this.mailBlock=block;this.letter=undefined;this.mailRows=box.mail;this.data.mailbox=box.mailbox;
       if(!block)this.data.mail=box.mail;this.listOffset=0;
     }catch(e){if(seq===this.mailEpoch)this.notice=(e as Error).message;}
     finally{if(seq===this.mailEpoch){this.mailBusy=false;this.draw();}}
@@ -281,7 +305,7 @@ class LeyouTable extends Component {
     try{
       const receipt=await request('/hall/mail',{mail:id,mode});
       const next=await snapshot();
-      Object.assign(this.data,{coins:next.coins,points:next.points,bag:next.bag,shorttickets:next.shorttickets,teamtickets:next.teamtickets,mail:next.mail,mailbox:next.mailbox,expiringPoints:next.expiringPoints});
+      Object.assign(this.data,{coins:next.coins,points:next.points,bag:next.bag,stock:next.stock,inventory:next.inventory,shorttickets:next.shorttickets,teamtickets:next.teamtickets,mail:next.mail,mailbox:next.mailbox,expiringPoints:next.expiringPoints});
       if(seq!==this.mailEpoch)return;
       const rows=this.mailBlock?(await request('/hall/letters',{page:this.mailBlock})).mail:next.mail;
       if(seq!==this.mailEpoch)return;this.mailRows=rows;
@@ -292,20 +316,20 @@ class LeyouTable extends Component {
   }
   private drawInbox(){
     const u=this.ui,summary=this.data.mailbox,selected=this.letter;
-    const entering=!u.layers.get('收件箱页面'),oldDetail=!!u.layers.get('来信正文');
-    const layer=selected?'来信正文':'收件箱页面';
+    const entering=!u.layers.get('收件箱页面');
+    const layer='收件箱页面';
     const n=u.section(layer,[this.w,this.h,this.top,this.bottom,this.mailRows,selected,this.mailBlock,summary,this.data.coins,this.data.points,this.mailBusy,this.notice],()=>{
       inboxView(u,{letters:this.mailRows,selected,block:this.mailBlock,total:summary.total,ready:summary.ready,busy:this.mailBusy,notice:this.notice,
-        offset:selected?this.detailOffset:this.listOffset,saveOffset:v=>{if(selected)this.detailOffset=v;else this.listOffset=v;},
+        listOffset:this.listOffset,saveList:v=>this.listOffset=v,offset:selected?this.detailOffset:this.listOffset,saveOffset:v=>{if(selected)this.detailOffset=v;else this.listOffset=v;},
         close:()=>this.leaveLetter(true),back:()=>this.leaveLetter(false),read:m=>void this.readLetter(m),turn:block=>void this.fetchLetters(block),
         claim:(mode,starts)=>void this.collectLetters(mode,starts)},this.w,this.h,this.top,this.bottom,this.data);
     });
-    if(selected?!oldDetail:entering)reveal(n,selected?14:oldDetail?-12:18);
+    if(entering)reveal(n,18);
     const flight=this.mailFlight;if(flight)u.section('来信到账',[flight.sequence],()=>flyAttachments(u,flight.awards,flight.starts,this.w,this.top,this.h));
   }
   async poll(){
     const table=this.data?.table;
-    const liveAppearance=(!this.home&&!!table?.board&&table.phase==='done')||this.tab==='积分'&&(!table||this.home);
+    const liveAppearance=(!this.home&&!!table?.board&&table.phase==='done')||(['积分','包裹'].includes(this.tab)||['tier','tasks'].includes(this.modal))&&(!table||this.home);
     if(this.stage!=='ready' || this.transportDown || this.joining || this.cancelling || this.busy || this.polling || this.sentAway || !this.data || (!this.checkingQueue && !this.data.invite && !this.data.waiting && (!table || table.phase==='done') && !liveAppearance)) return;
     const serial=this.response,resume=this.resumeNeeded;
     this.resumeNeeded=false;this.polling=true;
@@ -334,6 +358,7 @@ class LeyouTable extends Component {
     if(['leave','signin','makeup','buy','coupon','shortticket','teamticket'].includes(cmd.kind))this.draw();
     try{
       const previousRoom=this.data?.table?.id;this.data=await act(cmd,key);
+      if(cmd.kind==='useItem'){this.packages.complete(this.data.obtained);return;}
       if(cmd.kind==='leave'){this.observing=false;this.recovering=false;this.resumeNeeded=false;}
       if(cmd.kind==='move'||cmd.kind==='leave'||this.data.table?.id!==previousRoom){
         this.resetHand(this.data.table?.id!==previousRoom);
@@ -356,15 +381,13 @@ class LeyouTable extends Component {
       if(cmd.kind==='claimMail'){this.open('mail');return;}
       if(cmd.kind==='practice'||cmd.kind==='regional'||cmd.kind==='match'){this.handPage=0;this.desc=false;if(this.observing&&this.data.table)this.data=await act({kind:'trustee',room:this.data.table.id,enabled:true});}
       if(cmd.kind==='signin'||cmd.kind==='makeup'){
-        this.modal='signin';this.item='';this.celebrate=cmd.kind==='signin';this.notice=cmd.kind==='makeup'?'已补签':'';
+        this.modal='signin';this.celebrate=cmd.kind==='signin';this.notice=cmd.kind==='makeup'?'已补签':'';
       }else if(['buy','exchange','adFree'].includes(cmd.kind)&&['purchase','exchange'].includes(this.modal)){
         this.home=true;this.tab='积分';this.modal='';this.notice='已兑换，权益已到账';
       }
       else if(cmd.kind==='equip'){this.notice=cmd.wear?'已装备':'已卸下';this.modal='';}
       else if(cmd.kind==='audio'){this.audio.set(this.data.music,this.data.sound,this.data.voice??this.data.sound);}
       else {this.home=['ad','adPass','adSkip','coupon','signin','shortticket','teamticket','leave','gift','host','join','dismiss'].includes(cmd.kind);this.modal='';}
-
-
     }catch(e){this.localFlight=-1;this.notice=(e as Error).message;
       if(cmd.kind==='phrase'&&key)this.speech.clearSeat(this.data.table?.seat,key);
       if(cmd.kind==='move'&&this.notice==='网络开小差了，点击重试'){
@@ -377,12 +400,11 @@ class LeyouTable extends Component {
     if(!this.ui)return;
     const size=view.getVisibleSize();if(!(size.width>0&&size.height>0))return;
     applyMaterials(this.data?.materials);
-    this.ui.layers.begin();this.w=size.width;this.h=size.height;
+    const safe=fit(this.ui.root,this.windowInfo,this.capsule);
+    this.ui.layers.begin();this.w=safe.width;this.h=safe.height;
     this.ui.root.setPosition(-this.w/2,this.h/2);this.effectsRoot.setPosition(-this.w/2,this.h/2);
-    const u=this.ui,h=this.h,w=this.w;
-    const factor=w/this.windowWidth;
-    this.top=Math.max(12,this.insetTop*factor+5);
-    this.safeBottom=Math.max(8,this.insetBottom*factor);
+    const u=this.ui,h=this.h,w=this.w,factor=safe.scale;
+    u.edge=safe.edge;this.top=safe.top;this.safeBottom=safe.bottom;
     const assetView=this.stage==='ready';
     this.bottom=this.safeBottom+(assetView?26:0);
     this.ui.disabled=this.busy;
@@ -394,7 +416,7 @@ class LeyouTable extends Component {
     const queuing=this.joining||this.cancelling||this.data.waiting||this.checkingQueue;
     const t=this.home||queuing?null:this.data?.table;
     if(t&&t.phase!=='done')this.top=Math.max(this.top,this.statusTop*factor+28);
-    if(!t&&!this.data.invite&&!queuing&&!this.modal&&!this.inboxOpen&&this.tab!=='积分'){
+    if(!t&&!this.data.invite&&!queuing&&!this.modal&&!this.inboxOpen&&this.tab!=='积分'&&this.tab!=='包裹'){
       if(this.nextPopup){this.modal=this.nextPopup.id==='signin'?'signin':'promotion';}
       else if(this.pendingPopups.length&&!this.queueBusy)void this.nextHallPopup();
     }
@@ -419,7 +441,8 @@ class LeyouTable extends Component {
     if(this.lastBalance!==undefined&&(this.data.coins>this.lastBalance||this.data.points>(this.oldPoints??0))&&t?.phase!=='done')this.audio.cue('credit');
     this.lastBalance=this.data.coins;this.oldPoints=this.data.points;
     const personal=personalPages.includes(this.modal);
-    if(!personal&&(!this.inboxOpen||t||queuing))u.section('茶馆背景',[w,h,!!t,!!t?.board,!!t?.melds],()=>{if(t?.board){u.cover('pavilion',0,0,w,h);u.box('棋室竹影',0,0,w,h,'#21392FBD','',0);}else if(t)u.icon(tableCloth(!!t.melds),0,0,w,h);else u.cover('hall-room',0,0,w,h);});
+    u.section('茶馆背景',[w,h,!!t,!!t?.board,!!t?.melds],()=>{u.photo(t&&!t.board?tableCloth(!!t.melds):'lake',-u.edge,0,w+2*u.edge,h);
+      if(t?.board)u.box('棋室竹影',-u.edge,0,w+2*u.edge,h,'#123A32B8','',0);});
     if(personal){
       const entering=this.drawnModal!==this.modal;
       u.section('个人中心页面',[this.modal,w,h,this.top,this.bottom,this.formRev,this.notice,this.data.equipped,this.data.music,this.data.sound,this.data.voice,this.audio.voiceLocale,this.recordPage,this.records,this.recordsBusy,this.busy],()=>personalPage(this,entering));
@@ -428,7 +451,7 @@ class LeyouTable extends Component {
     }else if(t&&!this.data.invite)this.table();
     else if(this.inboxOpen)this.drawInbox();
     else {
-      const base=u.section('大厅主体',[w,h,this.top,this.bottom,this.tab,this.region,this.chosen,this.tier,this.shopPage,this.page,this.busy,this.data,this.notice],()=>this.pageBody());
+      const base=u.section('大厅主体',[w,h,this.top,this.bottom,this.tab,this.region,this.chosen,this.tier,this.shopPage,this.page,this.busy,this.data,this.notice,this.tab==='包裹'?[this.packages.category,this.packages.page,this.packages.selected,this.packages.catalog,this.packages.awards]:null],()=>this.pageBody());
       if(!this.data.invite)u.section('大厅导航',[w,h,this.bottom,this.tab],()=>nav(this));
       if(this.lastTab&&this.lastTab!==this.tab)reveal(base,12);
       this.lastTab=this.tab;
@@ -438,11 +461,11 @@ class LeyouTable extends Component {
       }
     }
     if(t&&t.phase!=='done'&&!this.modal&&!this.recovering)this.marquee.draw(u,this.data.fortune,Math.min(w,(this.capsuleLeft||this.windowWidth)*factor),this.statusTop*factor+3);
-    const paperPage=personal||(!queuing&&!t&&!this.data.invite&&(this.inboxOpen||this.tab==='积分'));
+    const paperPage=personal||(!queuing&&!t&&!this.data.invite&&!this.inboxOpen&&this.tab==='积分');
     if(!paperPage)u.section('页脚底纹',[w,h,this.bottom],()=>u.footerShade(0,w,h,this.bottom,198));
     if(this.modal&&!personal){
       const switched=this.drawnModal!==this.modal;
-      u.section('弹窗',[w,h,this.top,this.bottom,this.modal,this.chosen,this.shopPage,this.page,this.item,this.notice,this.adDone,this.riverSeat,this.selected,this.data.coins,this.data.points,this.data.bag,this.nextPopup?.id,this.busy,this.data.trusted,this.data.signin,this.data.expiringPoints,this.data.music,this.data.sound,this.data.voice,this.audio.voiceLocale,this.policySeat,this.formRev,this.data.mail,this.modal==='river'?t?.version:0],()=>this.dialog(switched));
+      u.section('弹窗',[w,h,this.top,this.bottom,this.modal,this.chosen,this.tier,this.data.tiers,this.data.online,this.data.tasks,this.data.adCount,this.data.adLimit,this.data.inventory?.version,this.data.economy,this.shopPage,this.page,this.item,this.notice,this.adDone,this.riverSeat,this.selected,this.data.coins,this.data.points,this.data.bag,this.nextPopup?.id,this.busy,this.data.trusted,this.data.signin,this.data.expiringPoints,this.data.music,this.data.sound,this.data.voice,this.audio.voiceLocale,this.policySeat,this.formRev,this.data.mail,this.modal==='river'?t?.version:0],()=>this.dialog(switched));
       if(switched)this.effects.clear();
     }
     this.drawnModal=this.modal;
@@ -459,9 +482,17 @@ class LeyouTable extends Component {
     const sideMenu=this.data.table&&isTableDrawer(this.modal);
     const footerWidth=sideMenu?tableDrawerWidth(w):w;
     const dimmed=reconnecting||(!drawerPaper&&this.modal&&!personal);
-    const footerInk=(paperPage||drawerPaper)&&!sideMenu?(dimmed?'#292820':'#615E54'):'#E3E0D6';
+    const footerInk=(paperPage||drawerPaper)&&!sideMenu&&!dimmed?'#615E54':'#E3E0D6';
     u.section('资产声明',[w,h,this.bottom,footerWidth,footerInk],()=>{
       u.label(disclaimer,w-footerWidth+3,h-this.bottom+3,footerWidth-6,20,12,footerInk);
+    });
+    if(this.transition)u.section('分包准备',[w,h,this.transition],()=>pouring(u,w,h,'正在准备'+(this.transition==='血战到底'?'麻将':this.transition==='五子棋'?'棋类':this.transition),0));
+    if(this.notice&&!reconnecting)u.section('轻提示',[w,h,this.notice],()=>{
+      const tw=Math.min(w-30,Math.max(156,this.notice.length*18+44));
+      const msg=u.box('提示',(w-tw)/2,h*.26,tw,45,'#122620EB','',22);
+      u.label(this.notice,(w-tw)/2+11,h*.26,tw-22,45,17,'#FFFFFF').setParent(msg,true);
+      const alpha=msg.addComponent(UIOpacity);alpha.opacity=0;
+      tween(alpha).to(.15,{opacity:255}).delay(1.7).to(.27,{opacity:0}).start();
     });
     u.layers.end();this.sorting=false;
   }
@@ -473,12 +504,13 @@ class LeyouTable extends Component {
       u.button(f.owner?(f.voucher?'解散并退还好友房券':'解散并返还 120 积分'):'离开房间',24,h*.53+65,w-48,48,()=>this.run({kind:'dismiss'}),card,ink);return;
     }
     if(this.data.table && !this.home){this.table();return;}
+    if(this.tab==='包裹'){this.packages.draw();return;}
     if(this.tab==='积分'){shopScreen(this);return;}
     const games=this.tab==='扑克'?['斗地主','跑得快','够级','保皇']:this.tab==='麻将'?['血战到底','推倒胡']:this.tab==='棋类'?boardNames:[this.recommended==='麻将'?(this.region==='广东'?'推倒胡':'血战到底'):'斗地主'].concat(picks[this.region]||picks.全国).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3);
     if(!games.includes(this.chosen)&&['首页','扑克','麻将','棋类'].includes(this.tab))this.chosen=games[0];
     hall(this,games);
   }
-  enter(useTicket=false,quick=false){if(!this.configured(()=>this.enter(useTicket,quick)))return;const tier=(['斗地主','跑得快'].includes(this.chosen)||boardNames.includes(this.chosen))?this.tier:0;
+  enter(useTicket=false,quick=false){if(!this.configured(()=>this.enter(useTicket,quick)))return;const tier=this.tier;
     if(!this.data.profile.verified&&(tier>0||!this.data.profile.localPreview)){this.open('identity');return;}
     if(this.data.coins<(this.data.tiers?.[tier]?.minimum??this.data.base)){this.modal='gap';this.draw();return;}
     this.queueMatch(this.chosen==='斗地主'?{kind:'match',useTicket,tier}:{kind:'regional',variant:this.chosen,practice:false,useTicket,tier});}
@@ -525,13 +557,30 @@ class LeyouTable extends Component {
     if(this.mask?.isValid)tween(this.mask).to(.15,{color:washTint(0)},{easing:'sineOut'}).start();
     const opacity=this.sheet.getComponent(UIOpacity);if(opacity){Tween.stopAllByTarget(opacity);tween(opacity).to(.15,{opacity:0},{easing:'sineOut'}).start();}
     Tween.stopAllByTarget(this.sheet);
-    if(isTableDrawer(modal))tween(this.sheet).by(.15,{position:new Vec3(38,0,0)},{easing:'sineIn'}).start();
-    else if(paperDrawers.includes(modal))tween(this.sheet).by(.15,{position:new Vec3(0,-60,0)},{easing:'sineIn'}).start();
+    if(isTableDrawer(modal)||paperDrawers.includes(modal))tween(this.sheet).to(.15,{position:this.sheet.position.clone().add(isTableDrawer(modal)?new Vec3(38,0):new Vec3(0,-60))},{easing:'sineIn'}).start();
     else tween(this.sheet).to(.15,{scale:new Vec3(.8,.8,1)},{easing:'sineOut'}).start();
     this.scheduleOnce(finish,.16);
   }
+  private fuel(){
+    if(this.data.perks?.adFreeRemaining>0){void this.run({kind:'adSkip'});return;}if(this.data.inventory?.adMode==='skip'&&this.data.bag?.['ad-pass']){void this.run({kind:'adPass'});return;}
+          if(!this.data.economy.adEnabled){wx.showToast({title:'视频补给暂未开放',icon:'none'});return;}
+          this.modal='ad';this.adDone=false;this.adSeq++;
+          let device=pref('tea.install');
+          if(!device){device=Date.now().toString(36)+Math.random().toString(36).slice(2);pref('tea.install',device);}
+          this.adView=Date.now().toString(36)+Math.random().toString(36).slice(2);
+          void this.run({kind:'adStart',device,view:this.adView});
+    this.draw();
+  }
   dialog(entering:boolean){
+    if(this.modal==='tasks'||this.modal==='ad'){
+      const layer=welfare(this,entering,this.adDone,()=>this.run({kind:'ad',view:this.adView}));
+      this.sheet=layer.sheet;this.mask=layer.mask;return;
+    }
     if(this.modal==='tier'){const {sheet,mask}=tierSheet(this,entering);this.sheet=sheet;this.mask=mask;return;}
+    if(this.modal==='promotion'&&this.nextPopup?.id==='first'&&!this.nextPopup.poster){
+      const layer=firstTeaGift(this,entering,()=>{this.nextPopup=null;this.open('recharge');});
+      this.sheet=layer.sheet;this.mask=layer.mask;return;
+    }
     if(['signin','purchase','recharge'].includes(this.modal)){
       const layer=this.modal==='signin'?signDrawer(this,entering,this.celebrate):this.modal==='recharge'?firstTeaGift(this,entering):purchaseSheet(this,entering);
       this.sheet=layer.sheet;this.mask=layer.mask;this.celebrate=false;return;
@@ -542,18 +591,8 @@ class LeyouTable extends Component {
     }
     const u=this.ui,w=this.w,h=this.h;
     if(this.modal==='promotion'&&this.nextPopup){
-      const p=this.nextPopup,builtInGift=p.id==='first'&&!p.poster,aspect=builtInGift?1.6:(p.cover_aspect||1.55);
-      const artH=Math.min(Math.max(60,h-this.top-this.bottom-146),(w-50)/aspect);
-      const artW=Math.min(w-50,artH*aspect),width=Math.min(w-24,Math.max(223,artW+22)),height=artH+126;
-      const x=(w-width)/2,y=this.top+(h-this.top-this.bottom-height)/2;
-      this.mask=u.dim(w,h);const first=u.root.children.length;
-      u.panel(x,y,width,height);u.left(p.id==='first'&&p.name==='首充引导弹窗'?'首充茶礼':p.name,x+20,y+11,width-78,40,22);u.close(x+width-50,y+6,()=>this.dismiss());
-      const ax=(w-artW)/2,ay=y+54;
-      if(p.poster)u.poster(p.id,p.cover_version||1,p.mime,ax,ay,artW,artH);
-      else if(builtInGift)u.icon('gift-case',ax,ay,artW,artH);
-      else u.cover('tile-land',ax,ay,artW,artH);
-      u.button(p.target==='shop'?'逛积分商城':'查看首充茶礼',x+16,y+height-58,width-32,44,()=>{this.nextPopup=null;this.open(p.target);});
-      this.sheet=groupAt(u.root,u.root.children.slice(first),w/2,y+height/2);if(entering){this.mask.color=washTint(0);tween(this.mask).to(.2,{color:washTint()},{easing:'sineOut'}).start();popup(this.sheet,false);}return;
+      const p=this.nextPopup,layer=posterPanel(this,p,entering,()=>{this.nextPopup=null;this.open(p.target);});
+      this.sheet=layer.sheet;this.mask=layer.mask;return;
     }
     const left=26,regular=this.modal==='profile'?458:this.modal==='region'?392:this.modal==='shop'?444:this.modal==='river'?462:342;
     const drawer=paperDrawers.includes(this.modal),height=Math.min(this.modal==='rules'?246:regular,h-this.top-this.bottom-12);
@@ -564,35 +603,14 @@ class LeyouTable extends Component {
     if(entering){this.mask.color=washTint(0);tween(this.mask).to(this.modal==='rest'?.75:.2,{color:washTint()},{easing:'sineOut'}).start();}
     const first=u.root.children.length;
     if(this.modal==='phrases'){
-      const x=20,width=w-2*x,lines=teaPhrases(this.data.table.variant||'斗地主',this.region);
-      const rowHeight=Math.min(61,Math.floor((height-65)/lines.length));
-      const scrollHeight=54+rowHeight*lines.length;
-      const sy=h-this.bottom-scrollHeight-5;u.drawerPanel(sy-4,w,h);
-      const wash=u.box('水墨语笺',x,sy,width,scrollHeight,'#294D42F5','#B8AD81',14,true);
-      for(const dy of [-2,scrollHeight-5]){
-        u.box('卷轴',x-3,sy+dy,width+6,8,'#805C3A','#BF9B61',4);
-        u.box('轴头',x-7,sy+dy-1,8,10,'#BC9861','',3);
-        u.box('轴头',x+width-1,sy+dy-1,8,10,'#BC9861','',3);
-      }
-      wash.on(Node.EventType.TOUCH_END,(event:any)=>{event.propagationStopped=true;});
-      u.left('牌桌快捷语',x+21,sy+8,width-95,38,22,'#FFF2D2');
-      const close=u.hit('关闭快捷语',x+width-54,sy+1,50,48,back);
-      u.label('×',x+width-51,sy+5,42,38,22,'#EADEC3').setParent(close,true);
-      lines.forEach((line,i)=>{
-        const yy=sy+49+i*rowHeight;
-        const n=u.hit(line.text,x+9,yy,width-18,rowHeight,()=>this.sayPhrase(line.cue));
-        u.label(line.icon,x+17,yy+1,32,rowHeight-3,21,'#F4DBA4').setParent(n,true);
-        u.left(line.text,x+58,yy+1,width-82,rowHeight-3,19,'#FAF2DF').setParent(n,true);
-        if(i<lines.length-1)u.box('墨线',x+58,yy+rowHeight-1,width-85,1,'#C2BDA344','',0).setParent(n,true);
-      });
-      this.sheet=groupAt(u.root,u.root.children.slice(first),w/2,sy+scrollHeight/2);
+      this.sheet=phraseSheet(u,w,h,height,this.bottom,first,this.data.table.variant||'斗地主',this.region,back,cue=>this.sayPhrase(cue));
       if(entering)slideSheet(this.sheet);
       return;
     }
     const sheet=drawer?u.drawerPanel(sheetY,w,h):u.panel(12,sheetY,w-24,height);
     sheet.on(Node.EventType.TOUCH_END,(e:any)=>{e.propagationStopped=true;});
     u.box('笺头',left,sheetY+21,20,3,'#AA8454','',1);
-    const titles:Record<string,string>={exchange:'元宝兑换积分',promotion:this.nextPopup?.name||'茶馆活动',profile:'个人资料',identity:'实名认证',gameEntry:this.chosen,tier:'选择场次',ticket:'选择入场方式',rules:this.chosen+' · 规则速览',friend:'好友约局',join:'加入好友房',ad:'看视频补元宝',history:'最近战绩',gap:'补给后继续',region:'选择地区',exit:'离开团队牌桌',shop:'积分商城',recharge:'首充茶礼',settings:'声音设置',rest:'歇一盏茶',phrases:'牌桌快捷语',beginner:'回初级场',signin:'签到福利',purchase:'确认兑换'};
+    const titles:Record<string,string>={exchange:'元宝兑换积分',promotion:this.nextPopup?.name||'茶馆活动',profile:'个人资料',identity:'实名认证',gameEntry:this.chosen,tier:'选择场次',ticket:'选择入场方式',rules:this.chosen+' · 规则速览',friend:'好友约局',join:'加入好友房',ad:'看视频补元宝',history:'最近战绩',gap:'补给后继续',region:'选择地区',exit:'离开团队牌桌',shop:'积分商城',recharge:'首充茶礼',settings:'声音设置',rest:'歇一盏茶',phrases:'牌桌快捷语',beginner:'回'+this.data.tiers[0].name,signin:'签到福利',purchase:'确认兑换'};
     u.left(titles[this.modal]||'',left,sheetY+25,w-104,37,23);
     if(this.modal!=='rest')u.close(w-65,sheetY+11,back);
     const btn=(s:string,i:number,fn:()=>void,secondary=false)=>u.button(s,left+12,y+i*52,w-2*left-24,46,fn,secondary?paper:green,secondary?ink:'#FFFFFF',secondary?'#BEAF90':'');
@@ -602,35 +620,14 @@ class LeyouTable extends Component {
       btn('重新核验',2,async()=>{try{this.data=await snapshot();if(this.data.profile.verified)back();else{this.notice='尚未取得平台实名结果';this.draw();}}catch{this.notice='网络开小差了，点击重试';this.draw();}},true);
     }
     if(this.modal==='ticket'){btn('使用普通场次券',0,()=>this.enter(true));btn('常规入场',1,()=>this.enter(false),true);}
-    if(this.modal==='friend'){
-      if(['够级','保皇','推倒胡','血战到底'].includes(this.chosen))btn('创建'+this.chosen+'好友房 · '+(this.data.bag?.invite?'使用好友房券':'120 积分'),0,()=>this.run({kind:'host',variant:this.chosen}));
-      btn('输入房间号加入',1,()=>wx.showModal({title:'加入好友房',editable:true,placeholderText:'房间号，私密茶席在后面加空格和密码',success:(r:any)=>{if(r.confirm){const [code,password]=r.content.trim().split(/\s+/);this.run({kind:'join',code,password});}}}));
-      if(['够级','保皇','推倒胡','血战到底'].includes(this.chosen))btn('自定义茶席 · 2 元宝',2,()=>wx.showActionSheet({itemList:['每手 15 秒','每手 20 秒','每手 30 秒'],success:(s:any)=>wx.showModal({title:'设置茶席密码',editable:true,placeholderText:'请输入 4 至 32 位密码',confirmText:'支付2元宝',success:(r:any)=>{if(r.confirm)this.run({kind:'host',variant:this.chosen,premium:true,password:r.content.trim(),rules:{turnSeconds:[15,20,30][s.tapIndex]}});}})}));
-    }
+    if(this.modal==='friend')friendPanel(this,btn);
     if(this.modal==='join')btn('加入房间 '+this.inviteCode,0,()=>this.run({kind:'join',code:this.inviteCode}));
     if(this.modal==='rules'){
 
       (cardRules[this.chosen]||boardRules[this.chosen]||[]).forEach((line,i)=>u.label(line,12,y+i*48,w-24,44,17));
     }
     if(this.modal==='region')regions.forEach((r,i)=>btn(r,i,()=>{this.chosen=picks[r][0];const p=this.data.profile;this.run({kind:'profile',name:p.name,avatar:p.avatar,gender:p.gender,region:r});},true));
-    if(this.modal==='gap'){
-      const labels=[this.data.perks?.adFreeRemaining>0?'免广告\n领补给':this.data.bag?.['ad-pass']?'用免广告券\n领补给':'看视频\n补元宝','用积分\n换场次券','回初级场\n或 AI 练习'],width=(w-2*left-12)/3;
-      if(entering)void request('/hall/event',{kind:'gap',key:Date.now().toString(36)+Math.random().toString(36).slice(2)}).catch(()=>{});
-      labels.forEach((label,i)=>u.button(label,left+i*(width+6),y+35,width,84,()=>{
-        void request('/hall/event',{kind:['gap-ad','gap-shop','gap-practice'][i],key:Date.now().toString(36)+Math.random().toString(36).slice(2)}).catch(()=>{});
-        if(i===0){if(this.data.perks?.adFreeRemaining>0){void this.run({kind:'adSkip'});return;}if(this.data.bag?.['ad-pass']){void this.run({kind:'adPass'});return;}
-          if(!this.data.economy.adEnabled){wx.showToast({title:'视频补给暂未开放',icon:'none'});return;}
-          this.modal='ad';this.adDone=false;this.adSeq++;
-          let device=pref('tea.install');
-          if(!device){device=Date.now().toString(36)+Math.random().toString(36).slice(2);pref('tea.install',device);}
-          this.adView=Date.now().toString(36)+Math.random().toString(36).slice(2);
-          void this.run({kind:'adStart',device,view:this.adView});
-        }
-        else if(i===1){this.shopPage='功能权益';this.open('shop');return;}else this.modal='beginner';this.draw();
-      },'#DAE8DB',ink,'#99B49E',18));
-      u.left('本场本金不足，选一种方式继续',left,y-8,w-2*left,38,16);
-      u.button('充值',w-left-72,sheetY+height-65,72,44,()=>this.open('recharge'),card,'#696B65','#A6A69C',15);
-    }
+    if(this.modal==='gap')gapPanel(this,entering,left,y,sheetY,height);
     if(this.modal==='vipSupport'){
       u.label('专属客服',left,y,w-2*left,48,22,green);btn('留言给专属客服',1,()=>wx.showModal({title:'专属客服留言',editable:true,placeholderText:'回复将发送到您的茶馆收件箱',success:async(r:any)=>{if(!r.confirm||!r.content?.trim())return;
         try{await request('/hall/support',{key:Date.now().toString(36)+Math.random().toString(36).slice(2),body:r.content.trim()});this.notice='留言已送达，请留意茶馆来信';}catch(e){this.notice=(e as Error).message;}this.draw();}}));
@@ -643,13 +640,12 @@ class LeyouTable extends Component {
       btn('挂机观战',2,()=>{if(this.data.table&&this.data.table.phase!=='done'){this.observing=true;this.run({kind:'trustee',room:this.data.table.id,enabled:true});}else{this.observing=true;this.modal='';this.practice();}});
       btn('退出',3,()=>{const exit=wx.exitMiniProgram||wx.exitGame;if(exit)exit.call(wx,{});else{this.stage='login';back();}},true);
     }
-    if(this.modal==='ad'){if(this.adDone)btn('领取 300 元宝',0,()=>this.run({kind:'ad',view:this.adView}));else {u.image('terrace',left,y+6,w-2*left,99);u.label('▷　补给视频体验',left,y+114,w-2*left,42,18);}}
     if(this.modal==='exchange'){
       u.label('1 元宝 = 100 积分',left,y,w-left*2,48,22,green);
       const cost=this.data.economy?.exchangeMinimum||1;u.label('确认扣除 '+cost+' 元宝并获得 '+(cost*100)+' 积分？',left,y+52,w-left*2,48,16);
       btn(this.data.coins>=cost?'确认兑换':'元宝不足',2,()=>{if(this.data.coins>=cost)this.run({kind:'exchange',coins:cost});});
     }
-    if(this.modal==='beginner'){btn('AI 练习 · 0 元宝可进',0,()=>this.practice());btn('真人场 · 底注 '+this.data.base,1,()=>{this.tier=0;this.enter();});}
+    if(this.modal==='beginner'){btn('AI 练习 · 0 元宝可进',0,()=>this.practice());btn(this.data.tiers[0].name+' · 底注 '+this.data.base,1,()=>{this.tier=0;this.enter();});}
     if(this.notice)u.label(this.notice,left,sheetY+height-55,w-2*left,45,15);
     this.sheet=groupAt(u.root,u.root.children.slice(first),w/2,sheetY+height/2);
     if(entering){if(drawer)slideSheet(this.sheet);else popup(this.sheet,this.modal==='rest');}

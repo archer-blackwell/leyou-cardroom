@@ -25,6 +25,9 @@ export async function buy(tx:Transaction,id:string,sku:string,key:string,currenc
     if(row.n>=(team?1:3))throw Error('今日兑换已达上限');
   }
   const owned=await tx.query('SELECT qty FROM inventory WHERE actor=$1 AND sku=$2 AND qty>0',[id,sku]);
+  if(sku==='rich-frame'&&owned.rows.length&&(await tx.query("SELECT 1 FROM inventory i WHERE i.actor=$1 AND i.sku=$2 AND i.qty=(SELECT sum(qty) FROM item_lots WHERE actor=$1 AND sku=$2)",[id,sku])).rows.length){
+    await tx.query('UPDATE inventory SET qty=0 WHERE actor=$1 AND sku=$2',[id,sku]);owned.rows.length=0;
+  }
   if(item.group==='外观'&&owned.rows.length)throw Error('已拥有这件外观');
   if(currency==='coins')await spendCoins(tx,id,'shop-'+sku,key,item.coinPrice);
   else if(currency==='points'){

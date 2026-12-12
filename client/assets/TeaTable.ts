@@ -1,5 +1,5 @@
 import {trustControls,trustPlate} from './TrustDisplay';
-import {lossWaiver} from './TeaFortune';
+import {resultScreen} from './TeaResult';
 import type {TableSpeech} from './TableSpeech';
 import {deskOrder,deskSpread} from './PlayFeedback';
 import { tween, Vec3, UIOpacity } from 'cc';
@@ -25,39 +25,25 @@ interface TableView{
 export function teaTable(v:TableView){
   const {ui:u,w,h,top,bottom,data:d}=v,t=d.table;
   v.chosen=t.variant||'斗地主';
-  const tan='#AE9368',pad=10,available=h-bottom-top;
-  const foot=h-bottom-49,span=w-pad*2;
+  const pad=10,available=h-bottom-top;
   u.section('牌桌题签',[w,top,t.variant,t.phase==='done',d.coins,d.points,d.expiringPoints],()=>{
     const nameW=Math.min(92,w*.245),start=pad+nameW;
     const rule=u.hit('规则',pad,top,nameW-2,44,()=>v.open('rules'));
     u.left(v.chosen,pad+2,top,nameW-4,29,22,'#FFEDC4').setParent(rule,true);
     u.left('规则 ›',pad+3,top+25,nameW-4,19,12,'#E6D8B9').setParent(rule,true);
-    u.assets(start,top+3,w-start-(t.phase==='done'?pad:57),38,d,v.previousCoins,v.previousPoints);
+    u.assets(start,top+3,Math.min(340,w-start-57),38,d,v.previousCoins,v.previousPoints);
     if(t.phase!=='done'){
       const menu=u.hit('更多',w-53,top,44,44,()=>v.open('tableMenu'));
-      u.box('菜单木扣',w-50,top+3,38,38,'#284C42E5','#A69B73',9).setParent(menu,true);
-      for(let i=0;i<3;i++)u.box('菜单线',w-41,top+15+i*6,20,1.5,'#F1E5C8','',.75).setParent(menu,true);
+      u.icon('settings',w-54,top,44,44).setParent(menu,true);
     }
   });
   if(t.phase==='done'){
-    const win=t.variant?t.won:(t.winner===t.landlord)===(t.seat===t.landlord);
-    const value=t.result?.amounts?.[t.seat]??(t.result?.received?t.result.received[t.seat]-t.result.paid[t.seat]:t.result?.bonuses?.[t.seat]??t.result?.bonus??0);
-    const perk=t.perks,offer=!!(perk?.loss&&(d.bag?.['loss-waiver']||perk.refunded));
-    const net=value-(t.fee||0)+(perk?.double||0)+(perk?.refunded||0),hh=Math.min(offer?435:382,available-58),y=top+48+(available-48-hh)/2;
-    u.section('结算',[w,h,t.id,net,d.coins,d.points,offer,v.busy,v.notice],()=>{
-    u.box('结算笺',pad,y,span,hh,card,tan,15,true);
-    const artH=Math.min(hh*.24,Math.max(0,hh-(offer?304:232)));
-    u.image('terrace',pad+5,y+5,span-10,Math.max(1,artH));
-    u.box('远山薄雾',pad+5,y+5,span-10,artH,'#EEE8D660','',0);
-    u.label(win?'本局获胜':'本局结束',pad,y+artH,span,51,27);
-    u.label((net>0?'+':'')+net+' 元宝',pad,y+artH+50,span,44,27,win?green:ink);
-    u.label((perk?.double?'双倍卡 +'+perk.double+'　':'')+'现有 '+d.coins+' 元宝　·　'+d.points+' 积分'+(t.fee?'　台费 '+t.fee:''),pad+8,y+artH+93,span-16,42,16);
-    if(offer)lossWaiver(v,pad+10,y+hh-183,span-20);
-    u.button('再来一局',pad+15,y+hh-111,span-30,48,()=>{
-      if(d.coins<(d.tiers?.[v.tier]?.minimum??d.base))v.open('gap');else if(t.practice)v.practice();else v.enter();
+    const cy=(top+h-bottom)/2;
+    const net=(t.result?.amounts?.[t.seat]??t.result?.received?.[t.seat]??t.result?.bonuses?.[t.seat]??t.result?.bonus??0)-(t.fee||0)+(t.perks?.double||0);
+    u.section('结算',[w,h,t.id,t.perks,d.coins,d.points,d.bag,v.busy,v.notice],()=>{
+      resultScreen(v,()=>{v.home=true;v.observing=false;v.draw();});
     });
-    u.button('回大厅',pad+15,y+hh-55,span-30,44,()=>{v.home=true;v.observing=false;v.draw();},paper,ink);
-    reveal(u.root,0,win?-12:10,win?.40:.32);});v.tableEvents(t,y+hh*.24+115,y+hh*.24+28,net);return;
+    v.tableEvents(t,top+20,cy-90,net);return;
   }
   v.selected=v.selected.filter(id=>t.hand.includes(id));
   const groups=visibleHand(t,v.desc),myTurn=t.turn===t.seat&&!d.trusted,bid=t.phase==='bid';
@@ -66,18 +52,18 @@ export function teaTable(v:TableView){
   const ops:string[]=!myTurn||forcedPass?[]:t.ops??(bid?['不叫',...[1,2,3].filter(n=>n>t.bid).map(n=>n+' 分')]:['出牌',...(t.canPass?['过']:[])]);
   const actions=ops.slice();
   if(!bid&&(t.hints?.length||t.hint)&&ops.some(s=>['出牌','册封','烧牌'].includes(s)))actions.push('提示');
-  const handSpan=w-16,tiles=!!t.melds,short=available<620;
-  const rack=handRack(groups,v.selected,handSpan,tiles?'tiles':t.team?'team':'poker',Math.min(92,available*.14));
+  const handSpan=w-172,tiles=!!t.melds,short=available<620;
+  const rack=handRack(groups,v.selected,handSpan,tiles?'tiles':t.team?'team':'poker',Math.min(110,available*(t.team?.181:.253)));
   const {rows,cardH,cardW}=rack,aspect=tiles?tileAspect:pokerAspect;
-  const rowGap=24,lift=20;
-  const handBottom=h-bottom-54,handY=handBottom-rows*cardH-(rows-1)*rowGap;
-  const sortY=handY-lift-52;
-  const actionCols=short?4:3,actionRows=Math.max(1,Math.ceil(actions.length/actionCols));
-  const actionY=sortY-actionRows*46;
-  const arenaTop=top+47,arenaH=Math.max(83,actionY-arenaTop);
-  const center=arenaTop+arenaH*.48;
+  const rowGap=21,lift=20;
+  const handBottom=h-bottom-7,handY=handBottom-rows*cardH-(rows-1)*rowGap;
+  const sortY=handBottom-49;
+  const actionCols=6,actionRows=Math.max(1,Math.ceil(actions.length/actionCols));
+  const actionY=handY-lift-actionRows*46-3;
+  const arenaTop=top+46,arenaH=Math.max(88,actionY-arenaTop);
+  const center=arenaTop+arenaH*.46;
   const nSeats=t.counts.length;
-  const diameter=Math.max(27,Math.min(w*.185,arenaH/(nSeats>4?3.8:2.7),74));
+  const diameter=Math.max(41,Math.min(65,arenaH*.33));
   const names=['听雨','青竹','阿岚','老秦','小满','松风'];
   const enterSeats=v.seatEntryRoom!==t.id;
   if(enterSeats){v.seatEntryRoom=t.id;v.seatPositions.clear();}
@@ -116,13 +102,13 @@ export function teaTable(v:TableView){
   }
   u.section('围桌席位',[w,h,top,bottom,t.id,t.counts,t.seat,t.turn,t.turnDeadline,t.emperor,t.guard,t.landlord,t.seats,arenaH],()=>{
     // Positions advance clockwise from the local bottom seat.
-    const left=pad+diameter/2+2,right=w-left,near=arenaTop+arenaH*.54;
+    const left=pad+diameter/2+11,right=w-left,near=arenaTop+arenaH*.34;
     const far=arenaTop+Math.max(5,arenaH*.07);
     if(nSeats===5){seat(1,left,near);seat(2,w*.245,far);seat(3,w*.755,far);seat(4,right,near);}
-    else if(nSeats===6){seat(1,left,near);seat(2,w*.19,far);seat(3,w*.50,far);seat(4,w*.81,far);seat(5,right,near);}
-    else if(nSeats===4){seat(1,left,near);seat(2,w*.5,far);seat(3,right,near);}
+    else if(nSeats===6){seat(1,left,near);seat(2,w*.21,far);seat(3,w*.32,far);seat(4,w*.77,far);seat(5,right,near);}
+    else if(nSeats===4){seat(1,left,near);seat(2,w*.25,far);seat(3,right,near);}
     else {seat(1,w*.19,far);seat(2,w*.81,far);}
-    seat(0,pad+Math.max(26,diameter/2),actionY-9,true);
+    seat(0,45,handBottom-133,true);
   });
   for(const [seat,bubble] of v.speech.bubbles){
     const pos=v.seatPositions.get(seat);
@@ -162,7 +148,7 @@ export function teaTable(v:TableView){
   u.section('出牌区',[w,h,center,arenaH,t.id,t.version,state,t.trusteeAt,t.seats?.[0]?.equipped?.back],()=>{
     const shown=bid?[0,0,0]:deskOrder(ids,!!t.melds);
     const layout=deskSpread(shown.length,w,arenaH*.52,aspect),cw=layout.w,ch=layout.h;
-    if(hasSeal)u.label('册封牌',w*.35,center-ch*.46-18,w*.3,18,13,'#FBEACA');
+    if(hasSeal)u.label('册封牌',w*.35,center-ch*.5-22,w*.3,18,14,'#FBEACA');
     if(!hasSeal&&t.last?.length&&t.lastSeat!=null){
       const name=t.lastSeat===t.seat?'我':t.seats?.[t.lastSeat]?.name;
       if(name){
@@ -176,7 +162,7 @@ export function teaTable(v:TableView){
       const n=u.handCard(bid?'◇':t.melds?face(id,t):printedRank(id),1,0,x,center+point.y-ch/2,cw,null,t.melds?'':pip(id),bid,ch,face(id,t)==='特画',t.seats?.[0]?.equipped?.back);
       if(hasSeal)n.angle=(1-i)*7;
     });
-    const sy=Math.min(actionY-28,Math.max(center+layout.totalH/2+3,arenaTop+arenaH*.78)),sw=Math.min(span*.65,Math.max(122,state.length*16+22));
+    const sy=Math.min(actionY-28,Math.max(center+layout.totalH/2+3,arenaTop+arenaH*.78)),sw=Math.min((w-pad*2)*.65,Math.max(122,state.length*16+22));
     u.box('桌面提示',(w-sw)/2,sy,sw,26,'#234233D9','',13);
     u.label(state,(w-sw)/2+3,sy,sw-6,26,15,'#FFF1D1');
     if(t.trusteeAt)u.ring(t.trusteeAt,60000,w*.5+sw/2-3,sy);
@@ -189,7 +175,7 @@ export function teaTable(v:TableView){
       return;
     }
     actions.forEach((op,i)=>{
-      const x=w-pad-ncols*(aw+5)+5+(i%ncols)*(aw+5);
+      const x=(w-ncols*(aw+5)+5)/2+(i%ncols)*(aw+5);
       const primary=op==='出牌'||op==='册封',choice=op==='明保'||op==='暗保';
       const button=u.button(op==='过'?(t.hint?.kind==='pass'||!t.variant?'不出':'过牌'):op,x,actionY+Math.floor(i/ncols)*46,aw,44,()=>v.tableAction(()=>{
         if(op==='提示'){
@@ -250,11 +236,11 @@ export function teaTable(v:TableView){
     },candidates,tiles);
   });
   u.section('理牌工具',[w,h,bottom,sortY,t.id,v.desc,groups.length],()=>{
-    u.button('▱ 理牌',w-pad-78,sortY,78,44,()=>{v.sortSound();v.desc=!v.desc;v.draw();},paper,ink,'',16);
-    u.button('快捷语',pad,handBottom+10,75,44,()=>v.open('phrases'),paper,ink,'',15);
+    u.button('▱ 理牌',w-82,sortY,78,44,()=>{v.sortSound();v.desc=!v.desc;v.draw();},paper,ink,'',16);
+    u.button('快捷语',pad,handBottom-49,72,44,()=>v.open('phrases'),paper,ink,'',15);
   });
   if(guide){
-    const i=actions.indexOf(guide),x=w-pad-ncols*(aw+5)+5+(i%ncols)*(aw+5),y=actionY+Math.floor(i/ncols)*46;
+    const i=actions.indexOf(guide),x=(w-ncols*(aw+5)+5)/2+(i%ncols)*(aw+5),y=actionY+Math.floor(i/ncols)*46;
     u.section('首次出牌引导',[w,h,x,y,aw,guide],()=>handGuide(u,w,h,top+46,x,y,aw,guide==='提示'?'先点提示选牌':'点出牌打出手牌'));
   }
   v.tableEvents(t,handY+cardH*.5,center,0,arenaH*.52);

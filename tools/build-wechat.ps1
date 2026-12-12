@@ -7,7 +7,7 @@ $work = Join-Path $root '.local/build'
 [IO.Directory]::CreateDirectory($work) | Out-Null
 $rawRoot=Join-Path $work 'raw'
 $config = @{ platform='wechatgame'; outputName='wechatgame'; buildPath=$rawRoot
-  debug=$false; sourceMaps=$false; md5Cache=$true; packages=@{wechatgame=@{orientation='portrait'}} }
+  debug=$false; sourceMaps=$false; md5Cache=$true; packages=@{wechatgame=@{orientation='landscape'}} }
 $previous = Join-Path $project 'build/wechatgame/project.config.json'
 if (Test-Path -LiteralPath $previous) {
   $previousId = (Get-Content -Encoding UTF8 -Raw -LiteralPath $previous | ConvertFrom-Json).appid
@@ -39,6 +39,6 @@ if ($LASTEXITCODE) {throw '品牌资源打包失败'}
 & node (Join-Path $PSScriptRoot 'pack-audio.mjs') $target
 if ($LASTEXITCODE) {throw '玩法音频分包失败'}
 $releaseTool = Join-Path (Split-Path $root) 'game-ops-console/tools/wechat-release.py'
-& python $releaseTool --activate-game leyou-cardroom --source $target
+& python $releaseTool --activate-game leyou-cardroom --source $target --target (Join-Path $project 'build/wechatgame')
 if ($LASTEXITCODE -ne 0) {throw '微信线上工程生成失败'}
 Write-Output (Join-Path $project 'build/wechatgame')

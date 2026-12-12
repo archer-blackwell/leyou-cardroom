@@ -42,7 +42,7 @@ export async function adStarted(tx:Transaction,id:string,channel:string,key:stri
   if(!settings.ad_enabled)throw Error('该渠道视频补给暂未开放');
   if((await tx.query("SELECT 1 FROM ad_views WHERE actor=$1 AND started>now()-make_interval(secs=>$2)",[id,settings.cooldown_seconds])).rows.length)throw Error('请稍后再观看');
   const {rows:[today]}=await tx.query<{n:number}>("SELECT count(*)::int n FROM ledger WHERE actor=$1 AND kind='ad' AND day=(now() AT TIME ZONE 'Asia/Shanghai')::date",[id]);
-  if(today.n>=settings.ad_limit)throw Error('今日补给已用完');
+  if(today.n>=settings.ad_limit&&!(await tx.query(`SELECT 1 FROM inventory i,item_config c WHERE i.actor=$1 AND i.sku='ad-pass' AND i.qty>0 AND c.body->>'adMode'='extra'`,[id])).rows.length)throw Error('今日补给已用完');
   await tx.query('INSERT INTO ad_views(actor,id,channel,ip_tag,device_tag,limit_at_start,ecpm,mock_seconds) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[id,key,channel,context.ipTag??null,context.deviceTag??null,settings.ad_limit,settings.ecpm,settings.mock_seconds]);
 }
 export async function adFinished(tx:Transaction,id:string,view?:string){

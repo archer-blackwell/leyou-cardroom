@@ -2,7 +2,7 @@ import {Label,Node,UIOpacity,Vec3,tween} from 'cc';
 import {fortunePanel,productArt} from './TeaFortune';
 import {itemIcon} from './HallLetters';
 import {Surface,green,ink} from './Surface';
-import {groupAt,popup} from './TeaMotion';
+import {groupAt,popup,reveal} from './TeaMotion';
 
 type Good={sku:string;name:string;price:number|null;coinPrice:number;group:string};
 type Stamp={day:string;status:'signed'|'missed'|'today'|'future';coins:number;points:number};
@@ -10,7 +10,7 @@ type Attendance={today:string;signedToday:boolean;streak:number;days:Stamp[];rew
 interface CommerceView {
   ui:Surface; w:number;h:number;top:number;bottom:number;
   busy:boolean;notice:string;data:{coins:number;points:number;goods:Good[];bag:Record<string,number>;
-    fortune?:any;signin:Attendance;economy?:{adFreePrice:number;adFreeDays:number;exchangeMinimum:number};expiringPoints:{amount:number;date:string|null};equipped?:Record<string,string>};
+    stock?:{sku:string;expiresAt?:string}[];inventory?:{adMode:string};fortune?:any;signin:Attendance;economy?:{adFreePrice:number;adFreeDays:number;exchangeMinimum:number};expiringPoints:{amount:number;date:string|null};equipped?:Record<string,string>};
   previousCoins?:number;previousPoints?:number;shopPage:string;page:number;item:string;
   draw():void;run(cmd:any):void;open(name:string):void;dismiss():void;
 }
@@ -28,6 +28,10 @@ function previewFor(sku:string){
   if(['frame','first-frame','rich-frame','back','royal-back','play-effect'].includes(sku))return 'wear-'+sku;
   return sku==='vip-bubble'?'bubble':itemIcon[sku]||sku;
 }
+function owns(d:CommerceView['data'],item:Good){
+  if(item.group!=='外观'||!d.bag[item.sku])return false;
+  return item.sku!=='rich-frame'||!d.stock||d.stock.some(i=>i.sku===item.sku&&!i.expiresAt);
+}
 function goodsFor(v:CommerceView){
   const earned=[['first-frame','初霁鎏金头像框'],['vip-bubble','茶客铭金气泡']]
     .filter(([sku])=>v.data.bag?.[sku]>0)
@@ -39,14 +43,14 @@ export function shopScreen(v:CommerceView){
   const {ui:u,w,h,top,bottom,data}=v;
   const pad=Math.max(12,Math.round(w*.045)),width=w-2*pad;
   const foot=h-bottom-55,compact=foot-top<470;
-  const titleH=compact?38:50,balancesY=top+titleH+3,balancesH=compact?42:48;
+  const titleH=52,balancesY=top+3,balancesH=46;
   const exp=data.expiringPoints,warning=exp?.amount>0;
   const messageY=balancesY+balancesH+1,messageH=(warning?26:0)+(v.notice?23:0);
   const tabsY=messageY+messageH+3,gridY=tabsY+49;
-  u.cover('paper',0,0,w,h);
+  u.cover('paper',-u.edge,0,w+2*u.edge,h);
   u.left('积分商城',pad,top,width-92,titleH,compact?26:31,ink);
   textLink(u,'元宝兑换',w-pad-83,top,83,()=>v.open('exchange'));
-  u.assets(pad,balancesY,width,balancesH,data,v.previousCoins,v.previousPoints,()=>v.open('recharge'));
+  u.assets(w*.5-171,balancesY,342,balancesH,data,v.previousCoins,v.previousPoints,()=>v.open('recharge'));
   if(warning)u.left(exp.amount+' 积分将在七天内到期，最早 '+exp.date,pad,messageY,width,26,14,'#8D4C33');
   if(v.notice)u.left(v.notice,pad,messageY+(warning?26:0),width,23,14,green);
   const tabs=data.fortune?.enabled?['外观','功能权益','茶馆福签']:['外观','功能权益'];
@@ -63,15 +67,15 @@ export function shopScreen(v:CommerceView){
   });
   if(v.shopPage==='茶馆福签'){fortunePanel(v,gridY,foot);return;}
   const list=goodsFor(v).filter(g=>g.group===v.shopPage);
-  const space=foot-gridY,gap=8,needed=Math.ceil(list.length/2);
+  const cols=w>=960?5:4;
+  const space=foot-gridY,gap=10,needed=Math.ceil(list.length/cols);
   const minH=compact?103:119,allFit=needed*minH+(needed-1)*gap<=space;
   const gridH=space-(allFit?0:45),rows=Math.max(1,Math.min(needed,Math.floor((gridH+gap)/(minH+gap))));
-  const capacity=2*rows,pages=Math.max(1,Math.ceil(list.length/capacity));
-  const page=Math.max(0,Math.min(v.page,pages-1)),cw=(width-gap)/2,ch=Math.min(168,(gridH-(rows-1)*gap)/rows);
+  const capacity=cols*rows,pages=Math.max(1,Math.ceil(list.length/capacity));
+  const page=Math.max(0,Math.min(v.page,pages-1)),cw=(width-gap*(cols-1))/cols,ch=Math.min(168,(gridH-(rows-1)*gap)/rows);
   list.slice(page*capacity,(page+1)*capacity).forEach((item,i)=>{
-    const x=pad+i%2*(cw+gap),y=gridY+Math.floor(i/2)*(ch+gap),owned=item.group==='外观'&&data.bag[item.sku]>0;
-    const cell=u.box(item.name,x,y,cw,ch,'#CABD9D','#B19E75',8,true);
-    u.cover('paper',x+2,y+2,cw-4,ch-4).setParent(cell,true);
+    const x=pad+i%cols*(cw+gap),y=gridY+Math.floor(i/cols)*(ch+gap),owned=owns(data,item);
+    const cell=u.panel(x,y,cw,ch);cell.name=item.name;
     const preview=previewFor(item.sku);
     const artRatio=item.sku==='back'||item.sku==='royal-back'?152/212:1;
     if(owned){
@@ -90,11 +94,11 @@ export function shopScreen(v:CommerceView){
       u.left(item.name,tx,y+ch/2-21,cw-art-17,24,16,ink).setParent(cell,true);
       u.left(price,tx,y+ch/2+3,cw-art-17,21,14,chestnut).setParent(cell,true);
     }else{
-      const art=Math.min(cw*.66,ch-48,90);
-      productArt(u,item.sku,preview,x+(cw-art*artRatio)/2,y+5,art*artRatio,art).setParent(cell,true);
-      u.label(item.name,x+4,y+ch-49,cw-8,25,18,ink).setParent(cell,true);
-      u.box('商品分隔',x+cw*.20,y+ch-25,cw*.60,1,'#BFAD884D','',0).setParent(cell,true);
-      u.label(price,x+4,y+ch-24,cw-8,22,15,chestnut).setParent(cell,true);
+      const art=Math.min(cw*.66,ch-66,90);
+      productArt(u,item.sku,preview,x+(cw-art*artRatio)/2,y+9,art*artRatio,art).setParent(cell,true);
+      u.label(item.name,x+4,y+ch-57,cw-8,24,17,ink).setParent(cell,true);
+      u.box('商品分隔',x+cw*.20,y+ch-34,cw*.60,1,'#BFAD884D','',0).setParent(cell,true);
+      u.label(price,x+4,y+ch-34,cw-8,22,14,chestnut).setParent(cell,true);
     }
     u.press(cell,()=>{v.item=item.sku;v.open('purchase');},v.busy);
   });
@@ -105,28 +109,37 @@ export function shopScreen(v:CommerceView){
   }
 }
 
-export function firstTeaGift(v:CommerceView,entering:boolean){
+export function firstTeaGift(v:CommerceView,entering:boolean,preview?:()=>void){
   const {ui:u,w,h,top,bottom}=v;
-  const width=Math.min(w-24,382),height=Math.min(h-top-bottom-8,width/1.6+177);
+  const width=Math.min(w-28,732),height=Math.min(h-top-bottom-8,369);
   const x=(w-width)/2,y=top+(h-top-bottom-height)/2;
   const mask=u.dim(w,h),first=u.root.children.length;
   u.panel(x,y,width,height);
-  u.left('首充茶礼',x+27,y+15,width-90,38,25,ink);
-  u.close(x+width-55,y+12,()=>v.dismiss());
-  const artH=Math.max(1,Math.min((width-34)/1.6,height-180)),artW=artH*1.6;
-  u.icon('gift-case',x+(width-artW)/2,y+57,artW,artH);
-  const column=(width-34)/3,cy=y+57+artH;
-  [['金元宝','60 枚'],['绝版头像框','1 件'],['高级场体验券','3 张']].forEach(([name,amount],i)=>{
-    const cx=x+17+i*column;
-    u.label(name,cx,cy+3,column,23,15,ink);
-    u.label(amount,cx,cy+24,column,21,16,chestnut).getComponent(Label)!.isBold=true;
+  u.photo('lake',x+13,y+13,width*.43,height-26);
+  const host=u.icon('keeper',x+11,y+height-294,278,278);
+  const chest=u.icon('open',x+24,y+height-146,149,149);
+  if(entering){
+    chest.setScale(.74,.58,1);
+    tween(chest).to(.42,{scale:new Vec3(1,1,1)},{easing:'backOut'}).start();
+  }
+  const left=x+width*.45,inner=width*.55-20;
+  u.label('首充茶礼',left,y+22,inner,53,34,'#673819');
+  u.close(x+width-60,y+13,()=>v.dismiss());
+  const step=inner/3,side=Math.min(100,step-11,height*.28),cy=y+height*.26;
+  [['ingot','金元宝','60'],['wear-first-frame','限定头像框','1'],['ticket','高级场体验券','3']].forEach(([key,title,quantity],i)=>{
+    const cx=left+(i+.5)*step;
+    u.skin('jade-pad',cx-side/2,cy,side,side);
+    u.icon(key,cx-side*.36,cy+4,side*.72,side*.69);
+
+    u.label('× '+quantity,cx-step/2,cy+side-32,step,27,18,light);
+    u.label(title,cx-step/2,cy+side+3,step,28,16,chestnut);
   });
-  const owned=(v.data.bag['first-frame']||0)>0,buttonW=Math.min(232,width-58);
-  u.button(owned?'已解锁茶礼':'￥6.00 立即解锁',x+(width-buttonW)/2,y+height-77,buttonW,46,
-    ()=>submit(v,{kind:'gift'}),green,light,'',18,owned||v.busy);
-  u.label(v.notice||'本地沙箱 · 无实际扣款',x+22,y+height-34,width-44,17,12,secondary);
+  const owned=(v.data.bag['first-frame']||0)>0,bw=Math.min(inner-20,295);
+  u.button(owned?'已解锁茶礼':preview?'查看首充茶礼':'￥6 立即解锁',left+(inner-bw)/2,y+height-97,bw,54,
+    preview||(()=>submit(v,{kind:'gift'})),'gold','#612D0F','',22,owned||v.busy);
+  if(!preview)u.label(v.notice||'沙箱体验 · 不会实际扣款',left,y+height-42,inner,23,13,secondary);
   const sheet=groupAt(u.root,u.root.children.slice(first),w/2,y+height/2);
-  if(entering)popup(sheet,false);
+  if(entering){reveal(host,-55,0,.35);popup(sheet,false);}
   return {mask,sheet};
 }
 
@@ -144,9 +157,9 @@ export function purchaseSheet(v:CommerceView,entering:boolean){
     productArt(u,item.sku,previewFor(item.sku),x+22+(art-artW)/2,ay,artW,art);
     const tx=x+art+35,tw=width-art-53;
     u.left(item.name,tx,ay,tw,35,21);
-    const hasPoints=item.price!=null&&data.points>=item.price,hasCoins=data.coins>=item.coinPrice,owned=item.group==='外观'&&data.bag[item.sku]>0;
+    const hasPoints=item.price!=null&&data.points>=item.price,hasCoins=data.coins>=item.coinPrice,owned=owns(data,item);
     u.left(item.price==null?'元宝专属':item.price+' 积分 / '+item.coinPrice+' 元宝',tx,ay+34,tw,27,16,chestnut);
-    const details:Record<string,string>={'double-win':'下次赢局自动使用，按实收元宝再领一份','loss-waiver':'输局结算时，可自行选择用券返还实扣元宝','ad-pass':'余额不足时，可用一张券免看一次补给视频'};
+    const details:Record<string,string>={'double-win':'下次赢局自动使用，按实收元宝再领一份','loss-waiver':'输局结算时，可自行选择用券返还实扣元宝','ad-pass':data.inventory?.adMode==='extra'?'今日视频次数用尽后，可多看一次领取补给':'使用一张券可免看一次补给视频'};
     const msg=owned?'已拥有此件外观':!hasPoints&&!hasCoins?'余额不足，可通过签到或视频获取补给':!hasPoints&&item.price!=null?'积分不足，是否消耗 '+item.coinPrice+' 元宝直接购买？':details[item.sku]||'请选择支付方式';
     u.label(v.notice||msg,x+10,y+height-116,width-20,42,16,secondary);
     const gap=8,bw=(width-48-gap)/2,by=y+height-63;
@@ -188,81 +201,43 @@ function rewardFlight(v:CommerceView,x:number,y:number){
 
 export function signDrawer(v:CommerceView,entering:boolean,celebrate=false){
   const {ui:u,w,h,top,bottom,data}=v,att=data.signin;
-  const mask=u.dim(w,h),first=u.root.children.length;
-  const width=Math.min(w-8,448),x=(w-width)/2,pad=15,inner=width-2*pad;
-  const cols=inner>=7*44?7:4,rows=cols===7?1:2;
-  const available=h-top-bottom-6;
-  const height=Math.min(available,rows===1?318:398),end=h-bottom;
-  const y=end-height,headerH=Math.min(86,Math.max(58,height*.23));
-  u.drawerPanel(y,w,h);
-  u.left('七日签到',x+27,y+16,width-99,36,26,ink);
-  u.left(att?.signedToday?'今日已签到':'连签七天，领取第七日厚礼',x+27,y+50,width-100,22,14,secondary);
-  u.close(x+width-56,y+13,()=>v.dismiss());
-  let from={x:w/2,y:y+height*.5};
-  if(att?.days.length===7){
-    if(entering||celebrate)v.item='';
-    const missing=att.days.find(d=>d.status==='missed'&&v.item==='sign:'+d.day);
-    const cellW=inner/cols,baseY=y+headerH+8;
-    const footerY=end-65,infoY=footerY-40;
-    const rowH=Math.min(rows===1?112:83,(infoY-baseY-4)/rows);
-    att.days.forEach((day,i)=>{
-      const row=Math.floor(i/cols),inRow=Math.min(cols,7-row*cols);
-      const lx=x+pad+(inner-inRow*cellW)/2+(i%cols)*cellW,ly=baseY+row*rowH;
-      const current=day.day===att.today,lit=day.status==='signed',miss=day.status==='missed';
-      const size=Math.min(cellW-6,rowH-34,70),cx=lx+cellW/2,cy=ly+rowH*.5+3;
-      u.label('第'+'一二三四五六七'[i]+'日',lx,ly,cellW,20,12,current?green:secondary);
-      
-      if(lit||current){
-        for(const [scale,tint] of [[1.15,'#E9AD3F23'],[.90,'#F3C35040'],[.65,'#FFE7A36B']] as const){
-          const d=size*scale;
-          const halo=u.box('灯火',cx-d/2,cy-d/2,d,d,tint,'',d/2);
-          if(celebrate&&current){
-            halo.setScale(.55,.55,1);
-            tween(halo).to(.29,{scale:new Vec3(1.18,1.18,1)},{easing:'sineOut'}).to(.3,{scale:new Vec3(1,1,1)},{easing:'sineInOut'}).start();
-          }
-        }
-      }
-      const lampH=Math.min(rowH-34,size*1.50),lampW=lampH*112/176;
-      const lamp=u.icon(lit||current?'lamp-lit':'lamp-ink',cx-lampW/2,cy-lampH/2,lampW,lampH);
-      if(current&&!lit){tween(lamp).repeatForever(tween().by(1.1,{position:new Vec3(0,3,0)},{easing:'sineInOut'}).by(1.1,{position:new Vec3(0,-3,0)},{easing:'sineInOut'})).start();const spark=u.label('✧',cx+size*.18,cy-size*.52,16,17,15,'#DFA641');const op=spark.addComponent(UIOpacity);tween(op).repeatForever(tween().to(.9,{opacity:70}).to(.9,{opacity:245})).start();}
-
-      if(miss){
-        u.box('补签印',cx+size*.1,cy+size*.16,19,19,'#844D3CED','#CDA77D',4);
-        u.label('补',cx+size*.1,cy+size*.16,19,19,13,'#FFF3DA');
-        u.hit(day.day+' 补签',lx,ly,cellW,Math.max(44,rowH),()=>{v.item='sign:'+day.day;v.notice='';v.draw();});
-      }
-      if(rowH>=68){
-        const caption=String(day.coins||day.points),captionW=caption.length*7+12;
-        u.icon(day.coins?'ingot':'leaf',cx-captionW/2,ly+rowH-17,12,12);
-        u.label(caption,cx-captionW/2+12,ly+rowH-19,captionW-12,16,12,'#6A5942');
-      }
-      if(current){from={x:cx,y:cy};
-        if(celebrate&&lit){
-          lamp.setScale(.83,.83,1);
-          tween(lamp).to(.16,{scale:new Vec3(1.22,1.22,1)},{easing:'sineOut'}).to(.25,{scale:new Vec3(1,1,1)},{easing:'sineInOut'}).start();
-        }
-      }
+  const mask=u.dim(w,h),first=u.root.children.length,width=Math.min(755,w-30),x=(w-width)/2;
+  const height=Math.min(h-top-bottom-5,432),y=top+(h-top-bottom-height)/2;
+  u.panel(x,y,width,height);
+  u.label('七日签到',x+20,y+13,width-40,47,29);
+  u.close(x+width-60,y+12,()=>v.dismiss());
+  const prize=att.reward;
+  const amount=(prize.coins?prize.coins+' 元宝 · ':'')+prize.points+' 积分'+((att.signedToday?att.streak===7:att.streak===6)?' · 外观体验券':'');
+  u.label((att.signedToday?'今日已领 ':'任选一张领今日礼 · ')+amount,x+14,y+57,width-28,28,16,secondary);
+  const ch=height-172,cw=Math.min((width-92)/3,ch*.83),cy=y+91,step=cw+18;
+  const missing=att.days.find(d=>d.status==='missed');
+  const selected=Number(v.item.split(':')[1]||1);
+  for(const [i,name] of ['听雨','品茗','斗茶'].entries()){
+    const xx=w/2+(i-1)*step-cw/2,active=att.signedToday&&selected===i;
+    const card=u.hit(name+'签到卡',xx,cy,cw,ch,()=>{
+      if(att.signedToday||v.busy)return;
+      v.item='sign:'+i;submit(v,{kind:'signin'});
     });
-    const prize=att.reward;
-    const earnsTrial=att.signedToday?att.streak===7:att.streak===6;
-    const desc=missing?missing.day.slice(5)+' 补签':(att.signedToday?'今日已领':'今日可领')+'  '+(prize.coins?prize.coins+' 元宝 · ':'')+prize.points+' 积分'+(earnsTrial?' · 外观体验券':'');
-    u.label(v.notice||desc,x+12,infoY,width-24,35,16,v.notice?chestnut:ink);
-    if(missing){
-      const useCard=(data.bag.makeup||0)>0;
-      const bW=Math.min(useCard?131:157,width*.45),right=x+width-12;
-      textLink(u,'返回',x+10,footerY,48,()=>{v.item='';v.notice='';v.draw();},secondary);
-      if(useCard)textLink(u,'用补签卡',right-bW-86,footerY,80,()=>submit(v,{kind:'makeup',day:missing.day,useCard:true}));
-      u.button('补签 · '+att.makeupCost+' 积分',right-bW,footerY,bW,46,()=>submit(v,{kind:'makeup',day:missing.day}),green,light,'',16,data.points<att.makeupCost||v.busy);
-    }else{
-      const bw=Math.min(width*.62,212);
-      u.button(att.signedToday?'明日再来':'领取今日签到礼',x+(width-bw)/2,footerY,bw,46,()=>submit(v,{kind:'signin'}),green,light,'',18,att.signedToday||v.busy);
-    }
-  }else u.label('签到日历暂不可用',x+12,y+headerH+20,width-24,45,17,secondary);
-  const sheet=groupAt(u.root,u.root.children.slice(first),w/2,end);
-  if(entering){
-    const endPos=sheet.position.clone();sheet.setPosition(endPos.x,endPos.y-Math.min(120,height*.4));
-    tween(sheet).to(.26,{position:endPos},{easing:'sineOut'}).start();
+    u.photo('tier-'+i,xx+2,cy+2,cw-4,ch-4).setParent(card,true);
+    u.skin('gold-frame',xx-4,cy-3,cw+8,ch+6).setParent(card,true);
+    const ribbon=u.box('加送',xx-6,cy+14,68,22,'#B32618','#F0B75A',3);
+    u.label((att.signedToday?att.streak===7:att.streak===6)?'加送':'茶礼',xx-6,cy+14,68,22,14,light).setParent(ribbon,true);
+    ribbon.angle=45;ribbon.setParent(card,true);
+    u.skin('jade-pad',xx+10,cy+ch-52,cw-20,40).setParent(card,true);
+    u.label(active?'已领取':name+'签',xx+10,cy+ch-52,cw-20,40,19,light).setParent(card,true);
+    if(att.signedToday&&!active)card.addComponent(UIOpacity).opacity=143;
+    if(active&&celebrate)popup(card,false);
   }
-  if(celebrate&&att?.signedToday)rewardFlight(v,from.x,from.y);
+  const fy=y+height-70;
+  u.left('连签 '+att.streak+' / 7 天',x+32,fy,159,45,17);
+  if(missing){
+    const has=!!data.bag.makeup;
+    u.button(has?'用补签卡补签':att.makeupCost+' 积分补签',w/2-118,fy,236,47,
+      ()=>submit(v,{kind:'makeup',day:missing.day,useCard:has}),green,light,'',17,!has&&data.points<att.makeupCost);
+  }else u.label('连签七天加送外观体验券',w/2-147,fy,294,47,16,chestnut);
+  u.button(att.signedToday?'明日再来':'领取今日签到礼',x+width-202,fy,174,46,()=>submit(v,{kind:'signin'}),green,light,'',17,att.signedToday||v.busy);
+  const sheet=groupAt(u.root,u.root.children.slice(first),w/2,y+height/2);
+  if(entering)popup(sheet,false);
+  if(celebrate&&att.signedToday)rewardFlight(v,w/2+(selected-1)*step,cy+ch/2);
   return {mask,sheet};
 }

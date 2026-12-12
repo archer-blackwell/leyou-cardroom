@@ -103,3 +103,23 @@ test('同点角标只注记每个连续段的首张，理牌和出牌后剩余�
   assert.equal(left.items.length,5);assert.equal(left.items.filter(s=>s.count).length,1);
   assert.ok(left.items.every((s,i)=>!i||s.x>left.items[i-1].x));
 });
+
+test('横屏斗地主与保皇扇面保留角标且选牌不挤动另一行',()=>{
+  for(const span of [598,700,940])for(const count of [17,44]){
+    const hand=Array.from({length:count},(_,i)=>i);
+    const groups=visibleHand({hand},false);
+    const layout=(selected:number[])=>handRack(groups,selected,span,count===44?'team':'poker',count===44?78:108);
+    const rack=layout([]),index=rack.items.findIndex(c=>c.sameRank.length===4&&c.row===0);
+    const picked=tapFan(rack.items[index],[],false).selected;
+    const active=layout(picked);
+    assert.equal(picked.length,4);
+    assert.equal(active.rows,count===44?2:1);
+    assert.equal(new Set(active.items.map(c=>c.id)).size,count);
+    assert.deepEqual(active.items.filter(c=>c.row===1),rack.items.filter(c=>c.row===1));
+    assert.ok(active.items[index].exposed>rack.items[index].exposed);
+    for(const c of active.items){
+      assert.ok(c.x>=-.001&&c.x+active.cardW<=span+.001);
+      assert.ok(c.exposed>=cornerRatio(c.rank)*active.cardW+2);
+    }
+  }
+});

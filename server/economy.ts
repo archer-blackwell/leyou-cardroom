@@ -5,7 +5,7 @@ export const defaultEconomy={
   adCoins:1,adPoints:10,bankruptcyAdCoins:1,makeupCost:50,
   signinCoins:[1,2,1,2,3,2,10],signinPoints:[10,10,20,20,20,30,50],
   trustSeconds:15,trustWinPercent:50,
-  tiers:[{name:'竹韵茶席',base:1,minimum:1,fee:0},{name:'雅致茶席',base:5,minimum:5,fee:0},{name:'尊享茶席',base:20,minimum:20,fee:0}],
+  tiers:[{name:'听雨茶席',base:1,minimum:1,fee:0},{name:'品茗茶席',base:5,minimum:5,fee:0},{name:'斗茶茶席',base:20,minimum:20,fee:0},{name:'问鼎茶席',base:50,minimum:50,fee:0}],
   adFreePrice:30,adFreeDays:7,adFreeDaily:3,vipThreshold:100,premiumRoomCost:2
 };
 export type Economy=typeof defaultEconomy;
@@ -26,7 +26,11 @@ export async function economyFor(tx:Transaction,channel:string):Promise<Economy>
   const {rows}=await tx.query<{config:Partial<Economy>|null}>('SELECT p.config FROM channel_limits l LEFT JOIN economy_policies p USING(channel) WHERE l.channel=$1',[channel]);
   if(!rows.length)throw Error('渠道无效');
   const policy={...defaultEconomy,...rows[0].config};
-  policy.tiers=policy.tiers.map((t,i)=>t.name===['初级','中级','高级'][i]?{...t,name:defaultEconomy.tiers[i].name}:t);
+  policy.tiers=policy.tiers.map((t,i)=>t.name===['初级','中级','高级'][i]||t.name===['竹韵茶席','雅致茶席','尊享茶席'][i]?{...t,name:defaultEconomy.tiers[i].name}:t);
+  if(policy.tiers.length===3){
+    const last=policy.tiers[2];
+    policy.tiers.push({...defaultEconomy.tiers[3],base:Math.max(50,last.base),minimum:Math.max(50,last.minimum)});
+  }
   return policy;
 }
 export async function accountEconomy(tx:Transaction,id:string){
@@ -42,7 +46,7 @@ export async function setEconomy(tx:Transaction,channel:string,patch:Partial<Eco
       if(!Array.isArray(value)||value.length!==7||!value.every(v=>validInt(v,0)))throw Error('请填写七天的签到奖励');
     }else if(key==='tiers'){
       const levels=patch.tiers;
-      if(!Array.isArray(levels)||levels.length!==3||levels.some((v,i)=>!v||typeof v.name!=='string'||!v.name.trim()||v.name.length>12||!validInt(v.base,1)||!validInt(v.minimum,v.base)||!validInt(v.fee,0,v.minimum-1)||i>0&&(v.base<levels[i-1].base||v.minimum<levels[i-1].minimum)))throw Error('场次底注、本金或台费无效');
+      if(!Array.isArray(levels)||![3,4].includes(levels.length)||levels.some((v,i)=>!v||typeof v.name!=='string'||!v.name.trim()||v.name.length>12||!validInt(v.base,1)||!validInt(v.minimum,v.base)||!validInt(v.fee,0,v.minimum-1)||i>0&&(v.base<levels[i-1].base||v.minimum<levels[i-1].minimum)))throw Error('场次底注、本金或台费无效');
     }else if(key==='trustSeconds'||key==='trustWinPercent'){
       if(!validInt(value,key==='trustSeconds'?1:0,key==='trustSeconds'?3600:100))throw Error('托管配置超出范围');
     }else if(!validInt(value,['exchangeRate','exchangeMinimum','bankruptcyThreshold','vipThreshold','adFreeDays','adFreePrice','premiumRoomCost'].includes(key)?1:0,key==='bankruptcyAdCoins'?2:100000))throw Error('经济配置数值无效');

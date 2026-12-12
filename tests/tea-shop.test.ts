@@ -14,7 +14,7 @@ test('兑换、补签和好友房券对并发重试只扣一次', async t => {
   await Promise.all([act({kind:'buy',sku:'frame'},key),act({kind:'buy',sku:'frame'},key)]);
   await assert.rejects(act({kind:'buy',sku:'frame'}),/已拥有/);
   const card=await act({kind:'buy',sku:'makeup'});
-  assert.deepEqual(card.bag,{frame:1,makeup:1});
+  assert.deepEqual(card.bag,{frame:1,makeup:1,'welcome-box':1});
   assert.equal(card.points,450);
 
   // Six consecutive days end two days ago. Restoring yesterday after signing today wraps the cycle to one.

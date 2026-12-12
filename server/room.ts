@@ -25,12 +25,14 @@ import {adminSchema,channelSettings,inbox,claimMail,adStarted,adFinished,observe
 import {readMaterials} from './materials.ts';
 import {venueConfig} from './venue-config.ts';
 import {fortuneSchema,consumeItem,doubleWins,drawFortune,fortuneView,reimburseLoss,settlementPerks} from './tea-fortune.ts';
+import {openingDeal,useStock,type ItemAction} from './use-stock.ts';
+import {expireStock,inventory,library,stockSchema} from './inventory.ts';
 import {buy,catalogFor,shopSchema} from './tea-shop.ts';
 import {outfitSchema,outfitsFor,equipItem} from './outfit.ts';
 import {defaultEconomy,economySchema,economyFor,accountEconomy,perksFor,useHighTicket,exchange,type Economy} from './economy.ts';
 export const BASE=1;
 function stake(levels:Economy['tiers'],index=0){if(!Number.isInteger(index)||!levels[index])throw Error('场次无效');return levels[index];}
-export type Command = ProfileEdit | FriendAction | {kind:'equip';sku:string;wear:boolean} | {kind:'claimMail';mail:string} | {kind:'adStart'| 'ad';view?:string} | {kind:'fortune';revision:number} | {kind:'lossWaiver';room:string} | {kind:'adPass'} | {kind:'buy';sku:string;currency?:'coins'|'points';quote?:number} | {kind:'exchange';coins:number} | {kind:'adFree'|'adSkip'} | {kind:'makeup';day?:string;useCard?:boolean} | {kind:'match';useTicket?:boolean;tier?:number} | { kind: 'practice' | 'cancel' | 'coupon' | 'signin' | 'gift' | 'shortticket' | 'teamticket' } |
+export type Command = ItemAction | ProfileEdit | FriendAction | {kind:'equip';sku:string;wear:boolean} | {kind:'claimMail';mail:string} | {kind:'adStart'| 'ad';view?:string} | {kind:'fortune';revision:number} | {kind:'lossWaiver';room:string} | {kind:'adPass'} | {kind:'buy';sku:string;currency?:'coins'|'points';quote?:number} | {kind:'exchange';coins:number} | {kind:'adFree'|'adSkip'} | {kind:'makeup';day?:string;useCard?:boolean} | {kind:'match';useTicket?:boolean;tier?:number} | { kind: 'practice' | 'cancel' | 'coupon' | 'signin' | 'gift' | 'shortticket' | 'teamticket' } |
   {kind:'leave'|'away'; room:string} | {kind:'trustee';room:string;enabled:boolean} | {kind:'phrase';room:string;cue:string} | { kind:'audio'; music:boolean; sound:boolean; voice?:boolean } | {kind:'regional';variant:string; practice?:boolean;useTicket?:boolean;tier?:number} |
   { kind: 'move'; room: string; version: number; action: Move | RegionalAction };
 type Account = { id: string; channel:string; cooldown:Date|null; banned:boolean; ageprofile:AgeProfile; coins: number; tier?:number; points: number; spendable:number; room: string | null; waiting: boolean;queued_at?:Date;queue?:string; music:boolean; sound:boolean;voice:boolean|null;shorttickets:number;teamtickets:number;useticket:boolean };
@@ -91,7 +93,7 @@ export async function database(path?: string) {
     ALTER TABLE ledger ADD COLUMN IF NOT EXISTS teamtickets int NOT NULL DEFAULT 0;
     CREATE TABLE IF NOT EXISTS fund(id int PRIMARY KEY, coins int NOT NULL CHECK(coins>=0));
     INSERT INTO fund VALUES (1,1000000) ON CONFLICT DO NOTHING;`);
-  await db.exec(friendSchema+shopSchema+fortuneSchema+outfitSchema+adminSchema+securitySchema);
+  await db.exec(friendSchema+shopSchema+fortuneSchema+outfitSchema+stockSchema+adminSchema+securitySchema);
   await db.exec(profileSchema+economySchema+playerSessionSchema);
   // Older team rooms kept departed users linked to the room while their trustee continued to play.
   await db.exec(`UPDATE accounts a SET room=null,trustroom=null,away=false FROM rooms r WHERE a.room=r.id
@@ -117,9 +119,13 @@ async function credit(tx:Transaction,id:string,kind:'ad'|'practice'|'opening',re
     if(kind==='ad'&&!u.ad_enabled)throw Error('该渠道视频补给暂未开放');
     const {rows:[d]}=await tx.query<{n:number}>("SELECT count(*)::int n FROM ledger WHERE actor=$1 AND kind=$2 AND day=(now() AT TIME ZONE 'Asia/Shanghai')::date",[id,kind]);
     if(kind==='practice'&&(d.n>=1||!(await tx.query('SELECT 1 FROM fund WHERE id=1 AND coins>=$1 FOR UPDATE',[amount])).rows.length))return 0;
-    if(kind==='ad'&&d.n>=u.ad_limit)throw Error('今日补给已用完');
+    if(kind==='ad'&&d.n>=u.ad_limit){
+      if(!ref.startsWith('video:')||(await library(tx)).adMode!=='extra')throw Error('今日补给已用完');
+      await consumeItem(tx,id,'ad-pass');
+    }
   }
   await grant(tx,id,kind,amount,kind==='opening'?p.openingPoints:kind==='ad'?p.adPoints:0,0,0,ref);
+  if(kind==='opening')await tx.query("INSERT INTO inventory VALUES($1,'welcome-box',1) ON CONFLICT DO NOTHING",[id]);
   return amount;
 }
 
@@ -171,7 +177,7 @@ async function start(tx: Transaction, users: Account[], practice: boolean,level:
   if (!practice && (users.length !== 3 || users.some(u => u.spendable < level.minimum))) throw Error('请先补给');
   const seats = users.map(u => u.id), opening = users.map(u => u.spendable);
   if(practice)while(seats.length<3){seats.push('bot'+seats.length);opening.push(0);}
-  const id = randomUUID(), game = deal();
+  const id = randomUUID(), game = await openingDeal(tx,seats,deal);
   const charged=users.map(u=>practice||u.useticket?0:level.fee);charged.forEach((fee,i)=>opening[i]-=fee);
   await tx.query('INSERT INTO rooms(id,seats,opening,game,practice,terms) VALUES($1,$2,$3,$4,$5,$6)',
     [id,JSON.stringify(seats),JSON.stringify(opening),JSON.stringify(game),practice,JSON.stringify({...originalTerms,...await captureTrustRules(tx,users[0].channel),tier,tierName:level.name,minimum:level.minimum,charged,fee:level.fee,base:level.base,zeroOpeningCap:level.base*2})]);
@@ -239,7 +245,7 @@ async function advance(tx:Transaction,r:Room,seat:number,action:RegionalAction|M
     const percent=await winPercents(tx,r);
     if('variant' in game)await settleRegional(tx,r,game,percent);
     else r.result=await finish(tx,r,percent);
-    if(!r.practice&&!r.terms?.social)await doubleWins(tx,r.id);
+    if(!r.practice&&!r.terms?.social){await expireStock(tx);await doubleWins(tx,r.id);}
     const disconnected=await tx.query<{id:string}>("SELECT id FROM accounts WHERE room=$1 AND (away OR seen<=now()-interval '6 seconds')",[r.id]);
     r.result.offlineSeats=disconnected.rows.map(p=>r.seats.indexOf(p.id)).filter(i=>i>=0&&!game.auto?.includes(i));
   }
@@ -300,7 +306,7 @@ async function fillQueues(tx:Transaction,only?:string){
   }
 }
 export async function tickTurns(db:PGlite){
-  await db.transaction(async tx=>{await expirePoints(tx);await fillQueues(tx);});
+  await db.transaction(async tx=>{await expirePoints(tx);await expireStock(tx);await fillQueues(tx);});
   // Filter in SQL so a sleeping/local client never has to poll to keep its room moving.
   const due=await db.query<{id:string}>(`SELECT r.id FROM rooms r
     WHERE r.game->>'phase'<>'done' AND r.deadline<=now()+make_interval(secs=>COALESCE((r.terms->>'turnSeconds')::int,15))-($1::int*interval '1 millisecond')
@@ -376,7 +382,9 @@ async function apply(tx: Transaction, u: Account, cmd: Command, key: string,cont
   if(u.cooldown&&u.cooldown.getTime()>Date.now()&&(cmd.kind==='match'||cmd.kind==='host'||cmd.kind==='join'||cmd.kind==='regional'&&!cmd.practice))throw Error('真人场退出冷却中');
   if(cmd.kind==='exchange'){await exchange(tx,u.id,cmd.coins,key,p);return;}
   if(cmd.kind==='adFree'){await buy(tx,u.id,'ad-free',key,'coins');return;}
-  if(cmd.kind==='adPass'){await consumeItem(tx,u.id,'ad-pass');await credit(tx,u.id,'ad','coupon:'+key);return;}
+  if(cmd.kind==='adPass'){
+    if((await library(tx)).adMode==='extra')throw Error('免上限券需要看完视频后使用');
+    await consumeItem(tx,u.id,'ad-pass');await credit(tx,u.id,'ad','coupon:'+key);return;}
   if(cmd.kind==='adSkip'){if(!(await perksFor(tx,u.id,p)).adFreeRemaining)throw Error('今日免广告领取次数已用完');await credit(tx,u.id,'ad','skip:'+key);return;}
   if(cmd.kind==='adStart'){await adStarted(tx,u.id,u.channel,cmd.view??key,context);return;}
   if(cmd.kind==='ad'){
@@ -415,7 +423,7 @@ export async function command(db: PGlite, id: string, key: string, cmd: Command,
   }
   if (typeof key !== 'string' || !key.trim() || key.length > 100) throw Error('缺少操作编号');
   const view=await db.transaction(async tx => {
-    await expirePoints(tx,id);
+    await expirePoints(tx,id);await expireStock(tx,['match','regional','join'].includes(cmd.kind)?undefined:id);
     const u = await account(tx,id);
     if((u as Account & {needs_region:boolean}).needs_region&&!publicProfile(u).configured&&['match','practice','regional','host','join'].includes(cmd.kind))throw Error('请先选择所在地区');
     let trial=false;
@@ -444,13 +452,17 @@ export async function command(db: PGlite, id: string, key: string, cmd: Command,
       return saved.rows[0].receipt ?? await snapshot(tx,id);
     }
     if(cmd.kind!=='away')await tx.query('UPDATE accounts SET seen=now(),away=false WHERE id=$1',[id]);
-    await apply(tx,u,cmd,key,context);
+    let obtained;
+    if(cmd.kind==='useItem'){
+      if(u.waiting||u.room&&(await room(tx,u.room))?.game.phase!=='done')throw Error('请先回到大厅');
+      obtained=await useStock(tx,id,key,cmd);
+    }else await apply(tx,u,cmd,key,context);
     if(u.spendable<u.coins&&['exchange','buy','adFree','host'].includes(cmd.kind)){
       const remaining=await tx.query('SELECT 1 FROM accounts WHERE id=$1 AND coins<room_commitment(id)',[id]);
       if(remaining.rows.length)throw Error('部分元宝待上局结算，当前可用 '+u.spendable+' 元宝');
     }
-    const view = await snapshot(tx,id);
-    const keepReceipt = cmd.kind === 'ad' || cmd.kind === 'coupon' || cmd.kind === 'leave' || cmd.kind!=='equip' && view.table?.phase === 'done';
+    const view = {...await snapshot(tx,id),...(obtained?{obtained}:{})};
+    const keepReceipt = cmd.kind === 'useItem' || cmd.kind === 'ad' || cmd.kind === 'coupon' || cmd.kind === 'leave' || cmd.kind!=='equip' && view.table?.phase === 'done';
     await tx.query('INSERT INTO operations(actor,key,command,receipt) VALUES($1,$2,$3,$4)',
       [id,key,JSON.stringify(recorded),keepReceipt ? JSON.stringify(view) : null]);
     return view;
@@ -486,7 +498,7 @@ function suggestions(r:Room,seat:number){
 }
 
 async function snapshot(tx: Transaction,id: string) {
-  await expirePoints(tx,id);
+  await expirePoints(tx,id);await expireStock(tx,id);
   const u = await account(tx,id);
   const r = u.room ? await room(tx,u.room) : null;
   const invite=await currentInvite(tx,id);
@@ -505,7 +517,14 @@ async function snapshot(tx: Transaction,id: string) {
   const venue=await venueConfig(tx),fortune=await fortuneView(tx,id,venue);
   const goods=catalogFor(venue,economy).filter(item=>item.enabled||item.group==='外观'&&bag.rows.some(b=>b.sku===item.sku));
   const materials=await readMaterials(tx);
-  const wallet = {materials,fortune,committedCoins:Math.max(0,u.coins-u.spendable),equipped:outfits.get(id)??{},cooldownUntil:u.cooldown&&u.cooldown.getTime()>Date.now()?u.cooldown.getTime():null,...preferred,economy,perks,signin,expiringPoints,mail,mailbox:await mailboxState(tx,id),profile,goods,fillAt,bag:Object.fromEntries(bag.rows.map(v=>[v.sku,v.qty])),popularity:Object.fromEntries(played.rows.map(v=>[v.variant,v.n])),invite,history,tasks,tiers,trusted:!!u.room && (u as Account & {trustroom:string|null}).trustroom===u.room,coins:u.coins,points:u.points,waiting:u.waiting,base:tiers[0].base,shorttickets:u.shorttickets,teamtickets:u.teamtickets,music:u.music,sound:u.sound,voice:u.voice??u.sound};
+  const {blockedWords:_,...publicItems}=await library(tx);
+  const stock=await inventory(tx,id,{...publicItems,blockedWords:[]});
+  const swap=!!(await tx.query('SELECT 1 FROM hand_swap WHERE actor=$1',[id])).rows.length;
+  const counts=await tx.query<{tier:number;n:number}>(`SELECT coalesce((r.terms->>'tier')::int,a.tier) tier,count(*)::int n FROM accounts a
+    LEFT JOIN rooms r ON r.id=a.room AND r.finished IS NULL AND NOT r.practice WHERE a.channel=$1 AND a.seen>now()-interval '45 seconds'
+    AND (a.waiting OR r.id IS NOT NULL) AND NOT a.away GROUP BY 1`,[u.channel]);
+  const daily=await tx.query<{n:number}>("SELECT count(*)::int n FROM ledger WHERE actor=$1 AND kind='ad' AND day=(now() AT TIME ZONE 'Asia/Shanghai')::date",[id]);
+  const wallet = {inventory:publicItems,stock,swap,adCount:daily.rows[0].n,adLimit:channel.ad_limit,online:tiers.map((_,i)=>counts.rows.find(c=>c.tier===i)?.n??0),materials,fortune,committedCoins:Math.max(0,u.coins-u.spendable),equipped:outfits.get(id)??{},cooldownUntil:u.cooldown&&u.cooldown.getTime()>Date.now()?u.cooldown.getTime():null,...preferred,economy,perks,signin,expiringPoints,mail,mailbox:await mailboxState(tx,id),profile,goods,fillAt,bag:Object.fromEntries(bag.rows.map(v=>[v.sku,v.qty])),popularity:Object.fromEntries(played.rows.map(v=>[v.variant,v.n])),invite,history,tasks,tiers,trusted:!!u.room && (u as Account & {trustroom:string|null}).trustroom===u.room,coins:u.coins,points:u.points,waiting:u.waiting,base:tiers[0].base,shorttickets:u.shorttickets,teamtickets:u.teamtickets,music:u.music,sound:u.sound,voice:u.voice??u.sound};
   if (!r) return { ...wallet, table:null };
   const seat = r.seats.indexOf(id), g = r.game;
   const turnDeadline=g.phase==='done'?null:r.deadline.getTime();
@@ -542,7 +561,7 @@ export async function state(db: PGlite,id: string,resume=true) {
     changed=resume&&before.away||!before.away&&Date.now()-before.seen.getTime()>=6000;
     await observeActive(tx,id);
     await tx.query('UPDATE accounts SET seen=CASE WHEN $2 OR NOT away THEN now() ELSE seen END,away=CASE WHEN $2 THEN false ELSE away END WHERE id=$1',[id,resume]);
-    await expireInvites(tx);await fillQueues(tx,id);
+    await expireInvites(tx);await expireStock(tx);await fillQueues(tx,id);
     const u=await account(tx,id);
     if(u.room){
       const r=await room(tx,u.room);

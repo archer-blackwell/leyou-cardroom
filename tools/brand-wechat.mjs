@@ -31,7 +31,7 @@ for(const name of ['poker.png','tiles.png','playing-pieces.png','card-impression
 }
 const prints=join(out,'teaPrint');
 mkdirSync(prints,{recursive:true});
-for(const name of ['card-impressions.png','card-materials.png','wares.png','tea-joinery.png','tea-ornaments.png','first-tea-gift.jpg','outfits.png','tea-favors.png'])
+for(const name of ['card-impressions.png','card-materials.png','wares.png','tea-joinery.png','tea-ornaments.png','first-tea-gift.jpg','outfits.png','tea-favors.png','tea-effects.png','tea-games.jpg','tea-tiers.jpg','tea-icons.png','tea-masks.png','porcelain.jpg'])
   copyFileSync(join(project,'print',name),join(prints,name));
 for(const old of ['poker.png','tiles.png','playing-pieces.png','furniture.png']){
   const file=join(prints,old);
@@ -50,6 +50,8 @@ for(const {file,hash} of materials.sheets){
   writeFileSync(join(directory,file),bytes);
 }
 writeFileSync(join(directory,'game.js'),'// Tea table material atlas.\n');
+game.deviceOrientation='landscape';
+copyFileSync(join(project,'print/courtyard.jpg'),join(prints,'courtyard.jpg'));
 game.subpackages=[...(game.subpackages||[]).filter(p=>!['teaPrint','teaMaterials'].includes(p.name)),
   {name:'teaPrint',root:'teaPrint/'},{name:'teaMaterials',root:'teaMaterials/'}];
 writeFileSync(manifestFile,JSON.stringify(game,null,2));

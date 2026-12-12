@@ -1,13 +1,13 @@
 import {materialRevision} from './MaterialSkin';
 import {putShape} from './Shape';
-import { Color, Graphics, Label, Layers, Node, UITransform, tween, resources, SpriteFrame, Texture2D, Sprite, Prefab, instantiate, Vec3, Tween, UIOpacity, BlockInputEvents, Rect, Size } from 'cc';
+import { Color, Label, Layers, Node, UITransform, tween, resources, SpriteFrame, Texture2D, Sprite, Prefab, instantiate, Vec3, Tween, UIOpacity, BlockInputEvents, Rect, Size } from 'cc';
 import {UILayers} from './UILayers';
 import {origin} from './Api';
 import {assetManager,ImageAsset} from 'cc';
 import {paintCard} from './CardFace';
 import {preparePrint,printedFrame} from './PrintedFaces';
 export const ink='#25463F', green='#295F53', paper='#F6EFDF', card='#FFFAED';
-export const washTint=(opacity=158)=>new Color(54,52,47,opacity);
+export const washTint=(opacity=158)=>new Color(0,0,0,opacity);
 export class Surface {
   root:Node;
   readonly layers:UILayers;
@@ -30,7 +30,8 @@ export class Surface {
   private prefab:Prefab|null=null;
   private cardPrefab:Prefab|null=null;
   private static crops=new Map<string,SpriteFrame>();
-  font='sans-serif';
+  edge=0;
+  font='TeaBody';
   accent='#B88A4C';
   disabled=false;
   async prepare(progress:(n:number)=>void){
@@ -78,11 +79,9 @@ export class Surface {
       if(!frameSku||!printedFrame('wear-'+frameSku))return portrait;
       const size=Math.min(w,h)*1.12,cx=x+w/2,cy=y+h/2;
       const frame=this.icon('wear-'+frameSku,cx-size/2,cy-size/2,size,size);frame.setParent(portrait,true);
-      const glint=new Node('釉光');glint.layer=portrait.layer;frame.addChild(glint);
-      const g=glint.addComponent(Graphics);
-      g.strokeColor=new Color(255,245,193,190);g.lineWidth=Math.max(.8,size*.019);
-      g.arc(0,0,size*.43,.49,1.04,false);g.stroke();
-      tween(glint).by(6.8,{angle:360}).repeatForever().start();
+      const glint=this.icon('rays',cx+size*.19,cy-size*.46,size*.23,size*.23);
+      glint.setParent(frame,true);const shine=glint.addComponent(UIOpacity);
+      tween(shine).repeatForever(tween<UIOpacity>().to(1,{opacity:95}).to(1,{opacity:220})).start();
       return portrait;
     };
     if(!/^\/avatar\/[0-9a-f]{64}\.jpg$/.test(key||''))return decorate(this.image(/^guest[0-5]$/.test(key)?key:'guest0',x,y,w,h));
@@ -111,7 +110,7 @@ export class Surface {
   }
   timber(w:number,h:number){this.box('纸底',0,0,w,h,paper,'',0);this.image('paper',0,0,w,h);}
   dim(w:number,h:number,close?:()=>void){
-    const mask=this.image('veil',0,0,w,h),sprite=mask.getComponent(Sprite)!;sprite.type=Sprite.Type.TILED;sprite.color=washTint();
+    const mask=this.image('veil',-this.edge,0,w+this.edge*2,h),sprite=mask.getComponent(Sprite)!;sprite.type=Sprite.Type.TILED;sprite.color=washTint();
     if(close)mask.on(Node.EventType.TOUCH_END,close);mask.addComponent(BlockInputEvents);return sprite;
   }
   onClick?:()=>void;
@@ -139,58 +138,34 @@ export class Surface {
     t.overflow=Label.Overflow.SHRINK;n.getComponent(UITransform)!.setContentSize(w,h);return n;
   }
   ring(deadline:number,duration:number,x:number,y:number){
-    const node=this.place(new Node('等候进度'),x,y,29,29),g=node.addComponent(Graphics);
-    let last=-1;
-    const paint=()=>{
-      const ratio=Math.min(1,Math.max(0,(deadline-Date.now())/duration)),step=Math.ceil(ratio*90);
-      if(last===step)return;last=step;g.clear();g.lineWidth=3;
-      g.strokeColor=new Color().fromHEX('#AAB7A2');g.circle(0,0,11);g.stroke();
-      if(step){g.strokeColor=new Color().fromHEX('#739773');g.arc(0,0,11,Math.PI/2,Math.PI/2-ratio*Math.PI*2,false);g.stroke();}
-    };
-    paint();tween(node).to(Math.max(.01,(deadline-Date.now())/1000),{},{onUpdate:paint}).start();return node;
+    const hourglass=this.icon('hourglass',x,y,27,27);
+    tween(hourglass).by(Math.min(duration,Math.max(0,deadline-Date.now()))/1000,{angle:180}).start();
+    return hourglass;
   }
   onClockTick?:(deadline:number,remaining:number)=>void;
   turnClock(deadline:number,duration:number,x:number,y:number,size:number,turnKey=deadline){
     if(!deadline||duration<=0)return;
-    const n=this.place(new Node('出牌倒计时'),x,y,size,size),g=n.addComponent(Graphics),r=size/2-2;
-    const mx=x+size*.78,my=y+size*.18,diam=42;
-    const dial=this.box('茶席沙漏',mx-diam/2,my-12,diam,24,'#E9DFC5','#A38F65',8);
-    dial.setParent(n,true);
-    const sandNode=new Node('流沙');sandNode.layer=dial.layer;dial.addChild(sandNode);sandNode.setPosition(-10,0);
-    const sand=sandNode.addComponent(Graphics);
-    const digits=this.label('',mx-2,my-12,22,24,14,ink);
-    digits.setParent(dial,true);
+    const xx=x+size*.53,yy=y-7;
+    const n=this.box('出牌倒计时',xx,yy,48,27,'#FFF4DDEE','#BB8643',12);
+    const timer=this.icon('hourglass',xx+2,yy+2,23,23);timer.setParent(n,true);
+    const digits=this.label('',xx+22,yy,23,27,17,ink);digits.setParent(n,true);
     const label=digits.getComponent(Label)!;label.isBold=true;
-    let previous=-1,lastSec=-1;
-    const paint=()=>{
-      const ms=Math.max(0,deadline-Date.now()),ratio=Math.min(1,ms/duration),step=Math.round(ratio*150);
-      const seconds=Math.min(Math.ceil(duration/1000),Math.ceil(ms/1000));
-      if(seconds!==lastSec){
-        lastSec=seconds;label.string=String(seconds);
-        if(seconds<=5){
-          label.color=new Color().fromHEX('#963F32');
-          if(seconds>0){
-            Tween.stopAllByTarget(digits);digits.setScale(1.18,1.18,1);
-            tween(digits).to(.19,{scale:new Vec3(1,1,1)},{easing:'sineOut'}).start();
-            this.onClockTick?.(turnKey,seconds);
-          }
-        }
+    let last=-1;
+    const tick=()=>{
+      const sec=Math.max(0,Math.min(Math.ceil(duration/1000),Math.ceil((deadline-Date.now())/1000)));
+      if(sec===last)return;last=sec;label.string=String(sec);
+      if(sec<=5&&sec>0){
+        label.color=new Color().fromHEX('#A73D2D');
+        digits.setScale(1.16,1.16,1);tween(digits).to(.2,{scale:new Vec3(1,1,1)},{easing:'sineOut'}).start();
+        this.onClockTick?.(turnKey,sec);
       }
-      if(previous===step)return;previous=step;g.clear();g.lineWidth=3;
-      sand.clear();sand.lineWidth=1.3;sand.strokeColor=new Color(108,74,40,255);
-      sand.moveTo(-6,7);sand.lineTo(6,7);sand.lineTo(-6,-7);sand.lineTo(6,-7);sand.close();sand.stroke();
-      sand.fillColor=new Color(173,112,48,255);
-      const top=6*Math.sqrt(ratio),bottom=6*Math.sqrt(1-ratio);
-      sand.moveTo(0,0);sand.lineTo(-top*.76,top);sand.lineTo(top*.76,top);sand.close();sand.fill();
-      sand.moveTo(-5,-6);sand.lineTo(5,-6);sand.lineTo(0,-6+bottom);sand.close();sand.fill();
-      g.strokeColor=new Color().fromHEX('#65563D');g.circle(0,0,r);g.stroke();
-      if(step){g.strokeColor=new Color().fromHEX(seconds<=5?'#BF6A53':'#ACD68C');g.arc(0,0,r,Math.PI/2,Math.PI/2-ratio*Math.PI*2,false);g.stroke();}
     };
-    paint();tween(n).to(Math.max(.01,(deadline-Date.now())/1000),{},{onUpdate:paint}).start();
+    tick();tween(timer).repeatForever(tween<Node>().delay(1.5).by(.4,{angle:180},{easing:'sineInOut'})).start();
+    tween(n).to(Math.max(.01,(deadline-Date.now())/1000),{},{onUpdate:tick}).start();
   }
   amount(previous:number|undefined,value:number,x:number,y:number,w:number,h:number,size:number,color:string){
     const node=this.left(String(value),x,y,w,h,size,color);
-    const digits=node.getComponent(Label)!;digits.fontFamily='Arial';digits.isBold=true;
+    const digits=node.getComponent(Label)!;digits.fontFamily=this.font;digits.isBold=true;
     if(previous!==undefined&&value>previous){
       const label=node.getComponent(Label)!,counter={n:previous};label.string=String(previous);
       tween(counter).to(.24,{n:value},{easing:'sineOut',onUpdate:()=>{if(node.isValid)label.string=String(Math.round(counter.n));}}).start();
@@ -201,12 +176,26 @@ export class Surface {
     s.sizeMode=Sprite.SizeMode.CUSTOM;s.spriteFrame=printedFrame(key)||null;
     n.getComponent(UITransform)!.setContentSize(w,h);return n;
   }
-  private skin(key:string,x:number,y:number,w:number,h:number,fromPrefab=false){
+  photo(key:string,x:number,y:number,w:number,h:number,focus=.5){
+    const f=printedFrame(key)!;
+    const {x:ox,y:oy,width:tw,height:th}=f.rect;
+    const scale=Math.max(w/tw,h/th),cw=Math.round(w/scale),ch=Math.round(h/scale);
+    const id=key+'-'+cw+'-'+ch+'-'+focus;
+    let cut=Surface.crops.get(id);
+    if(!cut){
+      cut=new SpriteFrame();cut.packable=false;cut.texture=f.texture;
+      cut.rect=new Rect(ox+Math.floor((tw-cw)/2),oy+Math.floor((th-ch)*focus),cw,ch);
+      cut.originalSize=new Size(cw,ch);Surface.crops.set(id,cut);
+    }
+    const node=this.icon(key,x,y,w,h);node.getComponent(Sprite)!.spriteFrame=cut;return node;
+  }
+  skin(key:string,x:number,y:number,w:number,h:number,fromPrefab=false){
     const n=this.place(fromPrefab&&this.prefab?instantiate(this.prefab):new Node(key),x,y,w,h);
     const f=printedFrame(key);
     if(!f)return n;
-    const edge=key==='panel'?27:key.endsWith('Strip')?63:22;
-    f.insetLeft=f.insetRight=edge;f.insetTop=f.insetBottom=key.endsWith('Strip')?70:key==='panel'?24:13;
+    if(key==='牌影'){const sp=n.addComponent(Sprite);sp.sizeMode=Sprite.SizeMode.CUSTOM;sp.spriteFrame=f;sp.type=Sprite.Type.SLICED;return n;}
+    const edge=key==='gold-frame'?42:key==='panel'?27:key.endsWith('Strip')?63:22;
+    f.insetLeft=f.insetRight=edge;f.insetTop=f.insetBottom=key==='gold-frame'?38:key.endsWith('Strip')?70:key==='panel'?24:13;
     const s=n.addComponent(Sprite);s.sizeMode=Sprite.SizeMode.CUSTOM;s.spriteFrame=f;s.type=Sprite.Type.SLICED;
     n.getComponent(UITransform)!.setContentSize(w,h);return n;
   }
@@ -220,10 +209,15 @@ export class Surface {
   }
   footerShade(x:number,w:number,h:number,bottom:number,opacity:number){
     const feather=24;
-    const shade=this.image('footer-shade',x,h-bottom-feather,w,bottom+feather);
+    const shade=this.image('footer-shade',x-this.edge,h-bottom-feather,w+this.edge*2,bottom+feather);
     const sprite=shade.getComponent(Sprite)!;
     sprite.spriteFrame!.insetTop=32;sprite.type=Sprite.Type.SLICED;
     sprite.color=new Color(37,40,32,opacity);
+  }
+  badge(count:number,x:number,y:number){
+    const dot=this.box('未读',x,y,21,21,'#C53520','#FFDF9E',10);
+    this.label(count>99?'99+':String(count),x,y,21,21,13,'#FFFFFF').setParent(dot,true);
+    return dot;
   }
   close(x:number,y:number,fn:()=>void){
     const n=this.hit('关闭',x,y,44,44,fn);
@@ -258,10 +252,12 @@ export class Surface {
   }
   button(title:string,x:number,y:number,w:number,h:number,fn:()=>void,fill=green,color='#FFFFFF',stroke='',size=18,disabled=false){
     const off=disabled||this.disabled;
-    const key=off?'disabled':fill===green?'jade':'rice';
+    const key=off?'disabled':fill==='gold'?'gold-action':fill===green?'jade':'rice';
     const n=printedFrame(key)?this.skin(key,x,y,w,h,true):
       this.box(title,x,y,w,h,off?'#D9D6C9':fill,stroke,8,true);
     n.name=title;
+    const shadow=printedFrame('牌影');
+    if(shadow){const shade=this.skin('牌影',x-3,y,w+6,h+7);shade.setSiblingIndex(n.getSiblingIndex());}
     const label=this.label(title,x+3,y+1,w-6,h-2,size,off?'#45483E':color);label.getComponent(Label)!.isBold=true;label.setParent(n,true);
     this.press(n,fn,off);return n;
   }

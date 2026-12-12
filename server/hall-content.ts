@@ -1,3 +1,4 @@
+import {accountEconomy,extendAdFree,giveItem} from './economy.ts';
 import type {Transaction} from '@electric-sql/pglite';
 import {randomUUID} from 'node:crypto';
 
@@ -67,11 +68,11 @@ export async function popupQueue(tx:Transaction,actor:string,launch:string,prese
 }
 export const attachmentTypes=['coins','points','shortticket','teamticket','invite','makeup','back','frame','bubble','style-trial','high-ticket'] as const;
 export type Attachment={type:string;qty:number};
-export function attachments(value:unknown,allowCoins:boolean):Attachment[]{
+export function attachments(value:unknown,allowCoins:boolean,allowed:string[]=[]):Attachment[]{
   if(!Array.isArray(value)||value.length>8)throw Error('最多可添加八种附件');
   const seen=new Set<string>();
   return value.map(a=>{
-    if(!a||!attachmentTypes.includes(a.type)||!Number.isSafeInteger(a.qty)||a.qty<1||a.qty>10000||seen.has(a.type))throw Error('请检查附件种类与数量');
+    if(!a||(!attachmentTypes.includes(a.type)&&!allowed.includes(a.type))||!Number.isSafeInteger(a.qty)||a.qty<1||a.qty>10000||seen.has(a.type))throw Error('请检查附件种类与数量');
     if(a.type==='coins'&&!allowCoins)throw Error('元宝发放须经工单审批');
     seen.add(a.type);return {type:a.type,qty:a.qty};
   });
@@ -109,7 +110,10 @@ export async function receiveMail(tx:Transaction,id:string,mail:string,mode:'rea
     if(coins&&!(await tx.query('UPDATE fund SET coins=coins-$1 WHERE id=1 AND coins>=$1 RETURNING id',[coins])).rows.length)throw Error('补给暂未到账，请稍后再试');
     await tx.query('UPDATE accounts SET coins=coins+$2,points=points+$3,shorttickets=shorttickets+$4,teamtickets=teamtickets+$5 WHERE id=$1',[id,coins,points,short,team]);
     await tx.query("INSERT INTO ledger(actor,kind,ref,coins,points,tickets,teamtickets) VALUES($1,$7,$2,$3,$4,$5,$6)",[id,m.id,coins,points,short,team,m.manual_coins?'admin-mail':'mail']);
-    for(const a of items.filter(a=>!['points','coins','shortticket','teamticket'].includes(a.type)))await tx.query('INSERT INTO inventory VALUES($1,$2,$3) ON CONFLICT(actor,sku) DO UPDATE SET qty=inventory.qty+EXCLUDED.qty',[id,a.type,a.qty]);
+    for(const a of items){
+      if(a.type==='ad-free')await extendAdFree(tx,id,(await accountEconomy(tx,id)).adFreeDays*a.qty);
+      else if(!['points','coins','shortticket','teamticket'].includes(a.type))await giveItem(tx,id,a.type,a.qty);
+    }
     await tx.query('UPDATE player_mail SET claimed=now() WHERE id=$1',[m.id]);
     for(const a of [...items,...(m.coins?[{type:'coins',qty:m.coins}]:[])])awarded.set(a.type,(awarded.get(a.type)??0)+a.qty);
   }

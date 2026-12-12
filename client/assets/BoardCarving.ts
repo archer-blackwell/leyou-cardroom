@@ -8,13 +8,13 @@ interface Finish {base:string;positive:string;negative:string;silverFirst:boolea
 type Palette=Record<string,Record<string,string>>;
 export function boardFinish(game:Game,material:Palette|undefined,equipped?:string):Finish{
   const classic=material?.board?.[game]||'rosewood';
-  const skin=equipped==='wood-board'||equipped==='marble-board'?
-    material?.skins?.[equipped]||(equipped==='wood-board'?'walnut':'marble'):classic;
+  const skin=equipped==='wood-board'||equipped==='marble-board'||equipped==='porcelain-board'?
+    material?.skins?.[equipped]||(equipped==='wood-board'?'walnut':equipped==='porcelain-board'?'porcelain':'marble'):classic;
   const piece=material?.piece?.[game];
   const [positive,negative]=game==='gomoku'?(piece==='jade-obsidian'?['whitejade','obsidian']:['obsidian','whitejade']):
     game==='xiangqi'?(piece==='agate-ink-satin'?['agate-satin','inkjade-satin']:['agate','inkjade']):
     (piece==='glass-lake'?['amethyst','aqua']:['amber','peacock']);
-  return {base:skin==='marble'||skin==='walnut'?skin:'hongmu',positive,negative,silverFirst:material?.ink?.xiangqi==='silver-gold'};
+  return {base:skin==='marble'||skin==='porcelain'||skin==='walnut'?skin:'hongmu',positive,negative,silverFirst:material?.ink?.xiangqi==='silver-gold'};
 }
 interface State {
   game:Game;board:Board;cells:(number|null)[];style:Finish;left:number;top:number;size:number;mountHeight:number;
@@ -54,7 +54,8 @@ export function renderBoard(u:Surface,s:State){
       const rest=n.position.clone();n.setPosition(rest.x,rest.y+step*.44);n.setScale(.96,1.035,1);
       tween(n).to(.11,{position:rest},{easing:'quadIn'}).call(()=>{
         s.land();
-        tween(base).by(.025,{position:point(0,-1.1)}).by(.025,{position:point(0,1.1)}).start();
+        const origin=base.position.clone();
+        tween(base).to(.025,{position:point(origin.x,origin.y-1.1)}).to(.025,{position:origin}).start();
       }).to(.045,{scale:new Vec3(1.035,.96,1)},{easing:'sineOut'}).to(.085,{scale:Vec3.ONE},{easing:'sineOut'}).start();
     }
   }

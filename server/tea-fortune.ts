@@ -21,7 +21,7 @@ export async function fortuneView(tx:Transaction,id:string,config:VenueConfig){
   const calendar=await tx.query<{prize:{name:string;quantity:number}}>('SELECT prize FROM fortune_draws WHERE actor=$1 AND day='+today,[id]);
   const prizes=f.enabled?f.prizes.map(p=>({...p,name:systemNames[p.sku]??config.catalog.find(c=>c.sku===p.sku)!.name})):[];
   const notices=b.enabled?(await tx.query<{id:string;body:string}>(`SELECT id::text,body FROM tea_notices
-    WHERE starts<=now() AND starts>now()-interval '2 minutes' AND rarity=ANY($1::text[]) ORDER BY starts DESC,id DESC LIMIT 8`,[b.rarities])).rows.reverse():[];
+    WHERE starts<=now() AND starts>now()-interval '2 minutes' AND (rarity=ANY($1::text[]) OR rarity='喊话') ORDER BY starts DESC,id DESC LIMIT 8`,[b.rarities])).rows.reverse():[];
   return {enabled:f.enabled,prizes,today:calendar.rows[0]?.prize??null,notices,repeats:b.repeats,intervalSeconds:b.intervalSeconds,version:config.version};
 }
 

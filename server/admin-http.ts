@@ -29,7 +29,7 @@ async function inputBody(req:IncomingMessage,large=false){
   let input:Record<string,unknown>;
   try{input=JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw new AdminError(400,'操作内容无效');}
   if(!input||typeof input!=='object'||Array.isArray(input))throw new AdminError(400,'操作内容无效');
-  if(size>5000&&!['avatar','popup'].includes(String(input.action)))throw new AdminError(413,'内容过长');
+  if(size>5000&&!['avatar','popup','saveInventory'].includes(String(input.action)))throw new AdminError(413,'内容过长');
   return input;
 }
 export async function serveAdmin(req:IncomingMessage,res:ServerResponse,db:PGlite,staff:Awaited<ReturnType<typeof localStaff>>){

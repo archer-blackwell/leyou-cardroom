@@ -1,4 +1,5 @@
-import { _decorator, Canvas, Component, director, Director, Label, Layers, Node, ResolutionPolicy, Sprite, UITransform, view } from 'cc';
+import {design} from './Landscape';
+import { _decorator, Canvas, Component, director, Director, Label, Layers, Node, Sprite, UITransform, view } from 'cc';
 import { Surface, green, paper } from './Surface';
 import { platform } from './Host';
 
@@ -12,7 +13,7 @@ class TeaPreload extends Component {
   private ready=false;
   start(){
     const host=platform().api;
-    view.setDesignResolutionSize(Math.min(host.getWindowInfo?.().windowWidth||375,430),720,ResolutionPolicy.FIXED_WIDTH);
+    design(host.getWindowInfo?.()||{});
     const {width:w,height:h}=view.getVisibleSize(),root=new Node('开席');
     this.node.addChild(root);root.setPosition(-w/2,h/2);
     const u=new Surface(root);
@@ -20,11 +21,11 @@ class TeaPreload extends Component {
     const backdrop=u.box('远山',0,0,w,h,paper,'',0);
     const picture=new Node('茶亭');picture.layer=Layers.Enum.UI_2D;backdrop.addChild(picture);
     const image=picture.addComponent(Sprite);image.sizeMode=Sprite.SizeMode.CUSTOM;
-    Surface.art('pavilion').then(f=>{if(picture.isValid){image.spriteFrame=f;picture.getComponent(UITransform)!.setContentSize(w,h);}}).catch(()=>{});
-    const brand=u.label('乐悠棋牌室',w*.07,h*.19,w*.72,w*.14,30);
+    Surface.art('landing').then(f=>{if(picture.isValid){image.spriteFrame=f;const scale=Math.max(w/f.rect.width,h/f.rect.height);picture.getComponent(UITransform)!.setContentSize(scale*f.rect.width,scale*f.rect.height);}}).catch(()=>{});
+    const brand=u.label('乐悠棋牌室',w*.31,h*.21,w*.38,w*.08,30);
     Surface.art('wordmark').then(()=>{
       if(!brand.isValid)return;
-      u.image('wordmark',w*.07,h*.19,w*.72,w*.72/6.15);
+      u.image('wordmark',w*.31,h*.21,w*.38,w*.38/6.15);
       brand.getComponent(Label)!.enabled=false;
     }).catch(()=>{});
     this.width=w*.64;u.box('进度',w*.18,h*.88,this.width,5,'#DFD2B7','',2);

@@ -22,7 +22,7 @@ export function handRack(groups:Group[],selected:number[],span:number,mode:Mode,
     copies.push(...ids);
     for(const id of ids)items.push({id,rank,sameRank:copies,marked:selected.includes(id),open:false,x:0,row:0,exposed:0,count:0});
   }
-  const count=items.length,rows=(mode==='team'&&count>16||tiles&&count>8)?2:1;
+  const count=items.length,rows=(mode==='team'&&count>16||tiles&&count>8&&span<610)?2:1;
   let split=rows===1?count:Math.ceil(count/2);
   if(rows===2&&count%2&&items[split-1].rank===items[split].rank&&items[split-2]?.rank!==items[split-1].rank)split--;
   const lines=rows===1?[items]:[items.slice(0,split),items.slice(split)];
@@ -49,7 +49,7 @@ export function handRack(groups:Group[],selected:number[],span:number,mode:Mode,
     const last=line[line.length-1];
     last.open=last.sameRank.some(id=>selected.includes(id));
     const spare=Math.max(0,span-cardW-gaps.reduce((sum,n)=>sum+n,0));
-    const even=tiles?0:Math.min(cardW*.17,spare*.55/Math.max(1,gaps.length));
+    const even=tiles?0:Math.min(cardW*(span>=580?.43:.17),spare*(span>=580?.87:.55)/Math.max(1,gaps.length));
     const spread=Math.min(cardW*.17,Math.max(0,spare-even*gaps.length)/Math.max(1,activeGaps));
     let used=cardW;
     for(let i=0;i<gaps.length;i++){gaps[i]+=even+(!tiles&&rowRanks.has(line[i].rank)?spread:0);used+=gaps[i];}

@@ -7,7 +7,7 @@ import {paintCard} from './CardFace';
 import {putShape} from './Shape';
 import {pokerAspect,tileAspect,isTileFace} from './Hand';
 
-const ease={easing:'sineOut' as const};
+const ease={easing:'backOut' as const};
 export function reveal(node:Node,dx=0,dy=0,duration=.24){
   const pos=node.position.clone(),alpha=node.getComponent(UIOpacity)||node.addComponent(UIOpacity);
   Tween.stopAllByTarget(alpha);alpha.opacity=0;
@@ -23,7 +23,7 @@ export function popup(sheet:Node,rest:boolean){
   const alpha=sheet.getComponent(UIOpacity)||sheet.addComponent(UIOpacity);
   alpha.opacity=0;tween(alpha).to(rest?.85:.23,{opacity:255},ease).start();
   const f=rest?.95:.8;sheet.setScale(f,f,1);
-  tween(sheet).to(rest?.85:.23,{scale:new Vec3(1,1,1)},ease).start();
+  tween(sheet).to(rest?.85:.23,{scale:new Vec3(1,1,1)},{easing:rest?'sineOut':'backOut'}).start();
 }
 export class TableMotion {
   private pool=new NodePool();private active=new Set<Node>();
@@ -105,7 +105,7 @@ export class TableMotion {
       for(let i=0;i<3;i++){
         const x=w*.17-i*3,y=toY+8-i*4,n=this.spriteToken('finish-'+finish,x,y,11-i,13-i);
         n.angle=-22-i*13;n.setSiblingIndex(0);
-        tween(n).delay(.15+i*.045).by(.26,{position:new Vec3(-3,9,0),angle:12},ease)
+        tween(n).delay(.15+i*.045).to(.26,{position:new Vec3(x-3,-y+9,0),angle:n.angle+12},ease)
           .to(.13,{scale:new Vec3(.2,.2,1)},ease).call(()=>this.release(n)).start();
       }
     }
@@ -164,7 +164,7 @@ export class TableMotion {
   impact(table:Node,length=.10){
     const p=table.position.clone();
     const amplitude=length<=.05?.85:1.7;
-    tween(table).by(length*.25,{position:new Vec3(0,-amplitude,0)}).by(length*.35,{position:new Vec3(0,amplitude*1.4,0)}).to(length*.4,{position:p}).start();
+    tween(table).to(length*.25,{position:new Vec3(p.x,p.y-amplitude)}).to(length*.35,{position:new Vec3(p.x,p.y+amplitude*.4)}).to(length*.4,{position:p}).start();
   }
   award(x:number,y:number,targetX:number,targetY:number){
     const n=this.token('宝',x,y,true);n.setScale(.65,.65,1);

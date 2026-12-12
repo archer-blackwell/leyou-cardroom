@@ -37,8 +37,9 @@ export function tableDrawer(v:DrawerView,seat:number,choose:(n:number)=>void,ent
   u.label('×',w-58,top,40,43,27,'#DDD4B4').setParent(close,true);
   u.box('细金线',left,top+47,inner,1,'#B5A57A80','',0);
   let y=top+58;
+  const rowHeight=Math.max(44,Math.min(51,Math.floor((end-y-150)/4)));
   const row=(title:string,act:()=>void,state?:boolean)=>{
-    const hit=u.hit(title,left,y,inner,48,act);
+    const hit=u.hit(title,left,y,inner,rowHeight,act);
     u.left(title,left+2,y,inner-58,47,18,'#F4ECD7').setParent(hit,true);
     if(state===undefined){
       u.label('›',w-56,y,34,47,23,'#C3B98F').setParent(hit,true);
@@ -47,8 +48,8 @@ export function tableDrawer(v:DrawerView,seat:number,choose:(n:number)=>void,ent
       u.box('开关',xx,yy,43,24,state?'#598568':'#57605A','#9A9A7A',12).setParent(hit,true);
       u.box('滑钮',xx+(state?21:3),yy+3,18,18,'#F4E9C8','',9).setParent(hit,true);
     }
-    u.box('分隔',left,y+48,inner,1,'#C4B78C35','',0).setParent(hit,true);
-    y+=51;
+    u.box('分隔',left,y+rowHeight-1,inner,1,'#C4B78C35','',0).setParent(hit,true);
+    y+=rowHeight;
   };
   if(v.modal==='tableMenu'){
     for(const [key,label] of audioRows){switchRow(u,label,!!d[key],left,y,inner,()=>v.toggleAudio(key),v.animatedSwitch===key,true);y+=50;}

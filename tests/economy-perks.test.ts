@@ -10,7 +10,7 @@ test('新手礼、双币购买、单向兑换、首充和累计权益保持资�
   const id=identity(await login(db)),act=(c:Command,k:string=randomUUID())=>command(db,id,k,c);
   const fresh=await state(db,id);
   assert.deepEqual([fresh.coins,fresh.points,fresh.shorttickets,fresh.teamtickets],[10,100,0,0]);
-  assert.deepEqual(fresh.tiers.map(t=>[t.base,t.minimum]),[[1,1],[5,5],[20,20]]);
+  assert.deepEqual(fresh.tiers.map(t=>[t.base,t.minimum]),[[1,1],[5,5],[20,20],[50,50]]);
   await assert.rejects(act({kind:'coupon'}),/积分可兑换场次券/);
   await assert.rejects(act({kind:'ad'}),/视频/);
   const [a,b]=await Promise.all([1,2].map(()=>act({kind:'exchange',coins:1},'one')));

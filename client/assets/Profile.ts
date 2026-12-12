@@ -83,8 +83,7 @@ export function profileForm(u:Surface,w:number,d:Draft,redraw:()=>void,upload:()
   u.box('题名笺',x,y,span-50,44,'#F3EBD8','#C9B896',7).setParent(edit,true);
   u.left(d.name||'输入昵称',x+11,y,span-76,44,18).setParent(edit,true);
   const dice=bind('随机昵称',w-x-44,y,44,()=>repaint(()=>{d.name=choose(['春水','竹里','山间','晚照','松下','晴川','西窗','云上','南山','柳下'])+choose(['煮茶','听雨','望月','寻梅','品茗','访友','听泉','看云','问松','闻笛'])+choose(['客','人','君','叟','']);}));
-  u.box('玉骰',w-x-38,y+7,31,31,'#F6F0DF','#A98A57',7,true).setParent(dice,true);
-  for(const [dx,dy] of [[8,8],[22,8],[15,15],[8,22],[22,22]])u.box('朱砂点',w-x-40+dx,y+5+dy,5,5,'#AB4133','',2.5).setParent(dice,true);
+  u.icon('dice',w-x-42,y+1,42,42).setParent(dice,true);
   y+=59;
   const field=(label:string,items:string[],value:string,set:(s:string)=>void)=>{
     u.left(label,x,y,span,29,16);y+=31;
